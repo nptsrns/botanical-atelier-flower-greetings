@@ -5,7 +5,7 @@
 #pal{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:9px}#pal b{display:flex;height:22px;margin-top:7px;border-radius:3px;overflow:hidden}#pal i{flex:1}#grid button{padding:13px 0}#grid button[aria-pressed=true]:after{position:static;margin-left:3px}#grid button{overflow-wrap:anywhere}#options{padding-bottom:12px}</style>
 <header>Flower Greetings <small>2027</small><button id=lang>ไทย</button></header>
 <main><section><div class=print><canvas id=shot width=1536 height=1024></canvas><div class="row meta"><span>FG–27 &nbsp; / &nbsp; 35 MM</span><span class=dot id=frame>● &nbsp; 00</span><span>ISO 400</span></div></div>
-<div class=row id=actions><span id=state></span><button id=save disabled></button><button id=share disabled></button></div><div style="text-align:right;margin-top:8px"><button id=bloomReplay disabled>Watch it bloom</button> <button id=gifSave disabled>Save animated GIF</button> <button id=copyLink></button><p id=animationStatus role=status></p></div></section>
+<div class=row id=actions><span id=state></span><button id=save disabled></button><button id=share disabled></button></div><div style="text-align:right;margin-top:8px"><button id=messageReplay disabled>Replay message</button> <button id=gifSave disabled>Save animated GIF</button> <button id=copyLink></button><p id=animationStatus role=status></p></div></section>
 <aside><h1 id=title></h1><p id=intro></p><div id=connection role=status></div><label for="camera" id="cameraLabel"></label><select id="camera" style="width:100%"></select><p id="cameraHint" style="font-size:12px;margin:6px 0 14px"></p><div id=pal></div><div class=row style="margin:12px 0"><button id=classic style="flex:1"></button><button id=featured style="flex:1"></button></div><nav id=tabs></nav><div id=grid></div><div id=options></div><details style="margin:14px 0"><summary id=colorTitle style="cursor:pointer"></summary><div id=tones></div><button id=clearColors></button></details>
 <div class=row><small id=count></small><input type=date id=stamp aria-label="Film date"></div>
 <label><input type=checkbox id=card> <span id=cardlabel></span></label><div id=people hidden style="margin:8px 0;display:grid;gap:8px"><input id=recipient maxlength=60 placeholder="To · Recipient" aria-label="Recipient"><input id=sender maxlength=60 placeholder="From · Sender" aria-label="Sender"></div><textarea id=message hidden maxlength=120 rows=3 style="width:100%;font:inherit;padding:10px;background:#fffaf0;border:1px solid #cdc5b6"></textarea>
@@ -56,33 +56,10 @@ let exposure=1,zoom=1;
 const featured=[16,17,18,19,10,14,15,21,24,25,26],classic=[13,0,1,8,9,10,14];
 function special(){return (unrestricted||(!palette&&paper===1&&!bow))&&tag==='Flower Greetings'&&selected.slice().sort().join()===featured.slice().sort().join()}
 function preset(){if(angle!==0)return false;if(Object.keys(colors).length)return false;if(unrestricted)return special()||selected.filter(i=>i!==14).sort().join()==='0,1,10,13,8,9'&&tag==='Flower Greetings';return special()|| selected.filter(i=>i!==14).sort().join()==='0,1,10,13,8,9'&&tag==='Flower Greetings'&&paper===1-palette&&bow===palette}
-// Photographic bloom: feathered regions of the original image, animated independently.
-let photoCache=null;
-function photoGrowth(p){
- const W=1536,H=1024,scale=Math.max(W/base.width,H/base.height);
- if(!photoCache||photoCache.base!==base){
- const photo=document.createElement('canvas');photo.width=W;photo.height=H;const ctx=photo.getContext('2d');ctx.drawImage(base,(W-base.width*scale)/2,(H-base.height*scale)/2,base.width*scale,base.height*scale);
- const bg=document.createElement('canvas');bg.width=W;bg.height=H;const bc=bg.getContext('2d');bc.drawImage(photo,0,0);bc.save();bc.filter='blur(65px)';bc.drawImage(photo,0,0,180,850,0,0,1100,850);bc.restore();
- photoCache={base,photo,bg};
- }
- const {photo,bg}=photoCache;g.drawImage(bg,0,0);
- const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
- // Keep the original wrapping and the right-hand background stationary.
- g.drawImage(photo,0,760,W,264,0,760,W,264);g.drawImage(photo,1100,0,436,760,1100,0,436,760);
- const cols=5,rows=4,tw=220,th=190;
- for(let row=rows-1;row>=0;row--)for(let col=0;col<cols;col++){
- const x=col*tw,y=row*th,cx=x+tw/2,cy=y+th/2;
- const order=(row===3?0:3-row)*.11+((col*3+row*2)%5)*.045;
- const q=ease((p-order)/.52);if(q<=0)continue;
- g.save();g.globalAlpha=q;g.translate(cx,cy+(1-q)*Math.min(140,Math.max(0,700-cy)*.22));g.scale(.45+.55*q,.45+.55*q);g.drawImage(photo,x,y,tw,th,-tw/2,-th/2,tw,th);g.restore();
- }
- if(p>.75){g.save();g.globalAlpha=ease((p-.75)/.25);g.drawImage(photo,0,0);g.restore()}
-}
 function paint(progress=1,typing=1){
 if(!base)return;
 const scale=Math.max(1536/base.width,1024/base.height);g.drawImage(base,(1536-base.width*scale)/2,(1024-base.height*scale)/2,base.width*scale,base.height*scale);
-// Animate only source photograph pixels, never illustrated flowers.
-if(progress<1)photoGrowth(progress);
+
 let msg=$('message').value.trim(),to=$('recipient').value.trim(),from=$('sender').value.trim();
 if($('card').checked&&(msg||to||from)&&typing>=0){
 g.save();g.translate(1230,585);g.rotate(.075);g.shadowColor='#080401b0';g.shadowBlur=26;g.shadowOffsetY=15;
@@ -139,7 +116,7 @@ function blooms(){return selected.filter(i=>i<9||i===13||(i>=16&&i<=19))}
 
 
 
-function update(){cameraHint();$('bloomReplay').disabled=$('gifSave').disabled=!base; $('bloomReplay').textContent=T('Watch it bloom','ชมดอกไม้ผลิบาน');$('gifSave').textContent=T('Save animated GIF','บันทึก GIF');
+function update(){cameraHint();$('messageReplay').disabled=$('gifSave').disabled=!base; $('messageReplay').textContent=T('Replay message','เล่นข้อความอีกครั้ง');$('gifSave').textContent=T('Save animated GIF','บันทึก GIF');
 
 
 
@@ -205,8 +182,8 @@ $('share').onclick=()=>c.toBlob(async b=>{
 },'image/jpeg',.95)
 
 let animationRun=0,exporting=false;
-function animationFrame(t){const p=Math.min(1,t/.68);paint(p,t<.68?-1:Math.min(1,(t-.68)/.27))}
-$('bloomReplay').onclick=()=>{if(!base||exporting)return;let token=++animationRun,start=performance.now();function tick(now){if(token!==animationRun)return;let t=Math.min(1,(now-start)/8000);animationFrame(t);if(t<1)requestAnimationFrame(tick);else paint()}requestAnimationFrame(tick)};
+function animationFrame(t){paint(1,Math.min(1,t/.85))}
+$('messageReplay').onclick=()=>{if(!base||exporting)return;let token=++animationRun,start=performance.now();function tick(now){if(token!==animationRun)return;let t=Math.min(1,(now-start)/8000);animationFrame(t);if(t<1)requestAnimationFrame(tick);else paint()}requestAnimationFrame(tick)};
 function gifEncoder(w,h){let chunks=[],head=[];const word=(a,n)=>a.push(n&255,n>>8&255);const ascii=(a,s)=>{for(let ch of s)a.push(ch.charCodeAt(0))};ascii(head,'GIF89a');word(head,w);word(head,h);head.push(247,0,0);for(let i=0;i<256;i++)head.push(Math.round((i>>5)*255/7),Math.round(((i>>2)&7)*255/7),(i&3)*85);head.push(33,255,11);ascii(head,'NETSCAPE2.0');head.push(3,1,0,0,0);chunks.push(Uint8Array.from(head));return {frame(data,delay){let a=[33,249,4,4];word(a,delay);a.push(0,0,44);word(a,0);word(a,0);word(a,w);word(a,h);a.push(0,8);let bytes=[],bits=0,acc=0;function code(v){acc|=v<<bits;bits+=9;while(bits>=8){bytes.push(acc&255);acc>>>=8;bits-=8}}code(256);for(let i=0;i<data.length;i+=4){if(i&&i%800===0)code(256);code((data[i]&224)|((data[i+1]&224)>>3)|(data[i+2]>>6))}code(257);if(bits)bytes.push(acc&255);for(let i=0;i<bytes.length;i+=255){let block=bytes.slice(i,i+255);a.push(block.length,...block)}a.push(0);chunks.push(Uint8Array.from(a))},finish(){return new Blob([...chunks,Uint8Array.of(59)],{type:'image/gif'})}}}
-$('gifSave').onclick=async()=>{if(!base||exporting)return;exporting=true;++animationRun;$('gifSave').disabled=$('bloomReplay').disabled=true;const status=$('animationStatus');try{const out=document.createElement('canvas');out.width=600;out.height=400;const ctx=out.getContext('2d',{willReadFrequently:true}),enc=gifEncoder(600,400);for(let i=0;i<=64;i++){animationFrame(i/64);ctx.drawImage(c,0,0,600,400);enc.frame(ctx.getImageData(0,0,600,400).data,i===64?150:12);if(i%4===0){status.textContent='GIF '+Math.round(i/64*100)+'%';await new Promise(r=>setTimeout(r,0))}}const url=URL.createObjectURL(enc.finish()),a=document.createElement('a');a.href=url;a.download='Flower-Greetings-Bloom.gif';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);status.textContent=T('GIF ready','GIF พร้อมแล้ว')}catch(e){status.textContent=T('GIF export failed: ','ส่งออก GIF ไม่สำเร็จ: ')+e.message}finally{exporting=false;paint();update()}};
+$('gifSave').onclick=async()=>{if(!base||exporting)return;exporting=true;++animationRun;$('gifSave').disabled=$('messageReplay').disabled=true;const status=$('animationStatus');try{const out=document.createElement('canvas');out.width=600;out.height=400;const ctx=out.getContext('2d',{willReadFrequently:true}),enc=gifEncoder(600,400);for(let i=0;i<=64;i++){animationFrame(i/64);ctx.drawImage(c,0,0,600,400);enc.frame(ctx.getImageData(0,0,600,400).data,i===64?150:12);if(i%4===0){status.textContent='GIF '+Math.round(i/64*100)+'%';await new Promise(r=>setTimeout(r,0))}}const url=URL.createObjectURL(enc.finish()),a=document.createElement('a');a.href=url;a.download='Flower-Greetings-Message.gif';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);status.textContent=T('GIF ready','GIF พร้อมแล้ว')}catch(e){status.textContent=T('GIF export failed: ','ส่งออก GIF ไม่สำเร็จ: ')+e.message}finally{exporting=false;paint();update()}};
 </script></html>
