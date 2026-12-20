@@ -29,7 +29,7 @@ function colorText(){
  let instructions=unrestricted?'Choose colors freely.  ':('Optional color inspiration: '+p[0]+', '+p[3]+'. ');
  let paperTone=colors.paper||(unrestricted?'any color':palette?'powder pink':'warm cream');
  let ribbon=bow===2?'none':(colors.ribbon||(bow===3?'any color':['muted blue','oxblood'][bow]))+' satin';
- return instructions+'Honor all individual color choices. Keep the right third clear and dark. Paper: '+(paper?'toile print on ':'plain ')+paperTone+'. Ribbon: '+ribbon+'. ';
+ return instructions+'Honor all individual color choices. '+($('card').checked&&$('message').value.trim()?'Reserve the right third for the required greeting card. ':'Keep the right third clear and dark. ')+'Paper: '+(paper?'toile print on ':'plain ')+paperTone+'. Ribbon: '+ribbon+'. ';
 }
 function plant(i){
  let natural={20:'feathery Artemisia',21:'airy baby’s breath',22:'sage leaves',23:'velvety lamb’s ear leaves',24:'Craspedia globosa',25:'cream yarrow clusters',26:'wine-red yarrow clusters'}[i]||names[i];
@@ -77,8 +77,10 @@ function credit(){
  g.font='24px Arial, sans-serif';g.fillStyle='#fff5de';g.textAlign='left';g.textBaseline='alphabetic';g.shadowColor='#000';g.shadowBlur=4;
  g.fillText(siteURL,38,987,1150);g.restore()
 }
-$('card').onchange=()=>{$('message').hidden=!$('card').checked;if(base)paint()};
-$('message').oninput=()=>{if(base)paint()};
+function persistCard(){try{localStorage.setItem('fg-card',JSON.stringify({enabled:$('card').checked,message:$('message').value}))}catch{}}
+try{const saved=JSON.parse(localStorage.getItem('fg-card')||'null');if(saved){$('card').checked=!!saved.enabled;$('message').value=saved.message||'';$('message').hidden=!saved.enabled}}catch{}
+$('card').onchange=()=>{persistCard();$('message').hidden=!$('card').checked;if(base)paint();if(!$('promptBox').hidden)$('promptBox').value=description()};
+$('message').oninput=()=>{persistCard();if(base)paint();if(!$('promptBox').hidden)$('promptBox').value=description()};
 async function bring(f){if(!f||!/^image\//.test(f.type))return;let im=load(URL.createObjectURL(f));try{await im.decode();serial++;base=im;zoom=exposure=1;dirty=false;ready=true;$('save').disabled=$('share').disabled=false;num++;paint();update();$('frame').textContent='● '+num;c.scrollIntoView({behavior:'smooth',block:'center'})}catch{alert(T('Cannot open image','เปิดภาพไม่ได้'))}finally{URL.revokeObjectURL(im.src)}};
 $('import').onchange=e=>{bring(e.target.files[0]);e.target.value=''};
 document.onpaste=e=>{if(e.clipboardData?.files[0]?.type.startsWith('image/')){e.preventDefault();bring(e.clipboardData.files[0])}};
@@ -102,7 +104,8 @@ function cameraMenu(){
  cameraHint()
 }
 function cameraHint(){$('cameraHint').textContent=T('This angle applies to your next ChatGPT image.','มุมนี้ใช้กับภาพถัดไปที่สร้างใน ChatGPT')}
-function description(){let p=palettes[palette];return 'Create one landscape 3:2 photorealistic snapshot of a real physical florist bouquet. Generate the actual image, without explanatory text. '+views[angle][2]+' Use a real change of perspective, with natural foreshortening and occlusion. Use exactly these varieties, each clearly visible: '+selected.map(plant).join(', ')+'. '+(selected.includes(13)?'Feature a tall hollyhock spire with papery single blooms, dark throats and buds at the tip. ':'')+colorText()+(tag.trim()?'Small cream hang tag reading '+JSON.stringify(tag):'No tag')+'. Candid consumer 35mm ISO 400 film, harsh warm direct on-camera flash, natural overlapping stems and cast shadows, rich grain, slight halation, underexposed charcoal forest backdrop, blurred leaves at left, bouquet left of center. '+(bow===2?'No bow.':'Include the tie in frame.')+' No collage, no swatches. '+"No date or unrelated watermark. Print the exact website URL "+siteURL+" in small legible warm cream type along the bottom edge, preferably at the lower left."}
+function cardPrompt(){const msg=$('message').value.trim();return $('card').checked&&msg?'MANDATORY GREETING CARD: The finished image must visibly contain a large rectangular warm cream paper greeting card on the right, facing the camera, entirely inside the frame, separate from the small bouquet hang tag. Typeset this exact message on the card, not in the chat response:\n'+msg+'\nBelow it print '+siteURL+'. Preserve the language and line breaks. The card must not be omitted. ': 'No personal greeting card. ';}
+function description(){let p=palettes[palette];return 'Create one landscape 3:2 photorealistic snapshot of a real physical florist bouquet. Generate the actual image, without explanatory text. '+cardPrompt()+views[angle][2]+' Use a real change of perspective, with natural foreshortening and occlusion. Use exactly these varieties, each clearly visible: '+selected.map(plant).join(', ')+'. '+(selected.includes(13)?'Feature a tall hollyhock spire with papery single blooms, dark throats and buds at the tip. ':'')+colorText()+(tag.trim()?'Small cream hang tag reading '+JSON.stringify(tag):'No tag')+'. Candid consumer 35mm ISO 400 film, harsh warm direct on-camera flash, natural overlapping stems and cast shadows, rich grain, slight halation, underexposed charcoal forest backdrop, blurred leaves at left, bouquet left of center. '+(bow===2?'No bow.':'Include the tie in frame.')+' No collage, no swatches. '+"No date or unrelated watermark. Print the exact website URL "+siteURL+" in small legible warm cream type along the bottom edge, preferably at the lower left."}
 let now=new Date();$('stamp').value=new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
 function blooms(){return selected.filter(i=>i<9||i===13||(i>=16&&i<=19))}
 
@@ -129,7 +132,7 @@ $('shoot').disabled=busy||!ready||!blooms().length;
 $('connection').textContent=T('35mm • Preview photos','35 มม. • ภาพตัวอย่าง');
 $('backup').disabled=!blooms().length;$('backup').textContent=T('Copy prompt if needed','คัดลอกคำสั่งสำรอง');
 $('shoot').textContent=T('1 · Create in ChatGPT ↗','1 · สร้างภาพใน ChatGPT ↗');
-$('note').textContent=!blooms().length?T('Choose at least one flower.','เลือกดอกไม้อย่างน้อยหนึ่งชนิด'):T('Opens ChatGPT in a new tab. The link includes your choices and gift tag, so avoid private details. Press Send if needed. Save the photo and bring it back here.','เปิด ChatGPT ในแท็บใหม่ ลิงก์มีตัวเลือกและข้อความบนป้าย จึงควรเลี่ยงข้อมูลส่วนตัว กดส่งหากจำเป็น แล้วบันทึกภาพกลับมาใส่ที่นี่');
+$('note').textContent=!blooms().length?T('Choose at least one flower.','เลือกดอกไม้อย่างน้อยหนึ่งชนิด'):T('Opens ChatGPT in a new tab. The link includes your choices and gift tag, so avoid private details. Press Send if needed. Save the photo and import it here to automatically apply your exact greeting card and website link.','เปิด ChatGPT ในแท็บใหม่ ลิงก์มีตัวเลือกและข้อความบนป้าย จึงควรเลี่ยงข้อมูลส่วนตัว กดส่งหากจำเป็น แล้วบันทึกภาพกลับมาใส่ที่นี่เพื่อเพิ่มการ์ดข้อความและลิงก์เว็บไซต์โดยอัตโนมัติ');
 }
 function change(){if(ready)serial++;if(preset()){sample()}dirty=true;$('promptBox').hidden=true;update()}
 function arrangement(f){selected=[...(f?featured:classic)];if(f)palette=0;if(!unrestricted){paper=1-palette;bow=palette;}tag='Flower Greetings';tab=0;change();render()}
@@ -137,7 +140,7 @@ $('classic').onclick=()=>arrangement(false);$('featured').onclick=()=>arrangemen
 function render(){cameraMenu();
 $('classic').textContent=T('Hollyhock mix','ช่อฮอลลี่ฮ็อก');
 $('featured').textContent=T('Two-tone amaranth','ช่ออมารันท์สองสี');
-document.documentElement.lang=th?'th':'en';$('lang').textContent=th?'EN':'ไทย';$('title').textContent=T('A bouquet on film','ช่อดอกไม้บนฟิล์ม');$('intro').textContent=T('Choose your bouquet, create the photo in ChatGPT, then add your message here.','เลือกช่อดอกไม้ สร้างภาพใน ChatGPT แล้วกลับมาเพิ่มข้อความที่นี่');
+document.documentElement.lang=th?'th':'en';$('lang').textContent=th?'EN':'ไทย';$('title').textContent=T('A bouquet on film','ช่อดอกไม้บนฟิล์ม');$('intro').textContent=T('Choose your bouquet and optional card message before creating the photo in ChatGPT.','เลือกช่อดอกไม้และข้อความบนการ์ดก่อนสร้างภาพใน ChatGPT');
 $('save').textContent=T('Save JPG','บันทึก JPG');$('share').textContent=T('Share','แชร์');$('share').hidden=false;$('copyLink').textContent=T('Copy link','คัดลอกลิงก์');
 colorUI();$('pal').replaceChildren();button('pal',T('Free colors · no palette','เลือกสีอิสระ'),unrestricted,()=>{unrestricted=true;palette=0;if(bow!==2)bow=3;change();render()});palettes.forEach((p,i)=>{let el=button('pal',p[+th],i===palette&&!unrestricted,()=>{unrestricted=false;palette=i;paper=1-i;if(bow!==2)bow=i;change();render()});el.innerHTML+='<b>'+p[2].split(' ').map(h=>'<i title="#'+h+'" style="background:#'+h+'"></i>').join('')+'</b>'});
 $('tabs').replaceChildren();(th?['ดอกไม้','ดอกแซม','ห่อช่อ']:['Flowers','Fillers','Wrapping']).forEach((n,i)=>button('tabs',n,i===tab,()=>{tab=i;render()}));
@@ -158,14 +161,14 @@ render();sample();
 
 
 function datePrint(){if(!$('stamp').value)return;g.save();g.font='36px monospace';g.fillStyle='#f08135';g.shadowBlur=6;g.shadowColor='#ff5b07';g.fillText("'"+$('stamp').value.slice(2).replaceAll('-',' '),1260,958);g.restore()}
-$('shoot').onclick=()=>{const url=new URL('https://chatgpt.com/');url.searchParams.set('q',description());window.open(url.href,'_blank','noopener,noreferrer')};
+$('shoot').onclick=()=>{if($('card').checked&&!$('message').value.trim()){alert(T('Please enter your greeting message.','กรุณาใส่ข้อความบนการ์ด'));$('message').focus();return}persistCard();const url=new URL('https://chatgpt.com/');url.searchParams.set('q',description());window.open(url.href,'_blank','noopener,noreferrer')};
 $('backup').onclick=async()=>{let box=$('promptBox');box.value=description();box.hidden=false;box.select();try{await navigator.clipboard.writeText(box.value);$('backup').textContent=T('Copied','คัดลอกแล้ว')}catch{box.focus();box.select()}};
 
 
 
 
 
-$('save').onclick=()=>{let a=document.createElement('a');a.download='Flower-Greetings-'+num+'.jpg';a.href=c.toDataURL('image/jpeg',.95);a.click()};
+$('save').onclick=()=>{if(base)paint();let a=document.createElement('a');a.download='Flower-Greetings-'+num+'.jpg';a.href=c.toDataURL('image/jpeg',.95);a.click()};
 $('copyLink').onclick=async()=>{try{await navigator.clipboard.writeText(siteURL);$('copyLink').textContent=T('Link copied','คัดลอกแล้ว')}catch{prompt(T('Copy the website link','คัดลอกลิงก์เว็บไซต์'),siteURL)}};
 async function copyGreeting(details){const text=details.text+'\n'+details.url;try{await navigator.clipboard.writeText(text)}catch{prompt(T('Copy greeting and website link','คัดลอกข้อความและลิงก์เว็บไซต์'),text)}};
 $('share').onclick=()=>c.toBlob(async b=>{
