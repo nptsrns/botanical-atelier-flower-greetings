@@ -56,34 +56,33 @@ let exposure=1,zoom=1;
 const featured=[16,17,18,19,10,14,15,21,24,25,26],classic=[13,0,1,8,9,10,14];
 function special(){return (unrestricted||(!palette&&paper===1&&!bow))&&tag==='Flower Greetings'&&selected.slice().sort().join()===featured.slice().sort().join()}
 function preset(){if(angle!==0)return false;if(Object.keys(colors).length)return false;if(unrestricted)return special()||selected.filter(i=>i!==14).sort().join()==='0,1,10,13,8,9'&&tag==='Flower Greetings';return special()|| selected.filter(i=>i!==14).sort().join()==='0,1,10,13,8,9'&&tag==='Flower Greetings'&&paper===1-palette&&bow===palette}
-// Independent botanical layers; no stretching of the source photograph.
-function botanicalGrowth(p){
- const W=1536,H=1024,rootX=560,rootY=735;
- const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};
- const defaults=['#e4b0b5','#b65e70','#777fa8','#a5a9c9','#d18b64','#e4c69a','#dca0a4','#e6b84c','#d8a2bd','#f6efd9','#829e88','#e1c65a','#a74850','#c38caa','#782c49','#a1b65b','#c88a91','#e9c2b6','#d99257','#b8a0c9','#9da99a','#f3edda','#8b9d82','#b6bdb0','#d5ae43','#e7d9b8','#873c54'];
- const bg=g.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#26382d');bg.addColorStop(1,'#101713');g.fillStyle=bg;g.fillRect(0,0,W,H);
- function oval(x,y,rx,ry,rot,col){g.save();g.translate(x,y);g.rotate(rot);g.fillStyle=col;g.beginPath();g.ellipse(0,0,Math.max(.1,rx),Math.max(.1,ry),0,0,Math.PI*2);g.fill();g.restore()}
- function leaf(x,y,a,z,col){g.save();g.translate(x,y);g.rotate(a);g.scale(z,z);g.fillStyle=col;g.beginPath();g.moveTo(0,0);g.bezierCurveTo(-19,-15,-21,-45,0,-65);g.bezierCurveTo(23,-43,18,-15,0,0);g.fill();g.strokeStyle='#d2d6ae70';g.lineWidth=1.5;g.beginPath();g.moveTo(0,0);g.lineTo(0,-57);g.stroke();g.restore()}
- function blossom(x,y,r,id,col,z){if(z<=0)return;g.save();g.translate(x,y);g.scale(z,z);let petals=({0:13,1:10,2:3,3:5,4:12,5:16,6:6,7:16,8:8,9:12,13:5,16:15,17:8,18:16,19:7})[id]||7;let rings=[0,1,4,5,16,17].includes(id)?3:1;for(let k=0;k<rings;k++){let rr=r*(1-k*.24);for(let j=0;j<petals;j++){let a=j*Math.PI*2/petals+k*.27;g.save();g.rotate(a);let grad=g.createLinearGradient(0,-rr,0,0);grad.addColorStop(0,col);grad.addColorStop(1,'#543e3d');g.fillStyle=grad;g.beginPath();g.ellipse(0,-rr*.53,rr*(id===7||id===18?.15:.31),rr*.56,0,0,Math.PI*2);g.fill();g.restore()}}oval(0,0,r*.23,r*.23,0,[7,19,13].includes(id)?'#493329':'#c5a44e');g.restore()}
- const list=selected.flatMap((id,i)=>Array.from({length:[9,10,11,12,20,21,22,23,24,25,26].includes(id)?2:1},(_,j)=>({id,i,j})));
- list.forEach(({id,i,j},n)=>{const count=list.length,a=(n+.5)/Math.max(1,count),x=180+a*760+Math.sin(n*7)*43,y=250+Math.cos(a*Math.PI*2)*90+Math.sin(n*3.7)*80;const trailing=id===14||id===15,tx=trailing?(n%2?900:230):x,ty=trailing?815:y;const delay=n/Math.max(1,count)*.46,local=clamp((p-delay)/.54),grow=ease(local/.7),open=ease((local-.48)/.52),col=colors[id]||defaults[id];if(!grow)return;
- const dx=tx-rootX,dy=ty-rootY, bend=trailing?-220:0;const point=t=>({x:rootX+dx*t,y:rootY+dy*t+bend*Math.sin(Math.PI*t)});g.strokeStyle='#82916b';g.lineWidth=5;g.lineCap='round';g.beginPath();g.moveTo(rootX,rootY);for(let t=0;t<grow;t+=.025){let q=point(t);g.lineTo(q.x,q.y)}let end=point(grow);g.lineTo(end.x,end.y);g.stroke();
- for(let k=1;k<=5;k++){let t=k/6;if(t<grow){let q=point(t);leaf(q.x,q.y,(k%2?1:-1)*.95,ease((grow-t)*5)*.75,['#839878','#627e62','#a3ae8a'][k%3])}}
- if(trailing){for(let k=1;k<=19;k++){let t=k/20;if(t<grow){let q=point(t);for(let side of [-1,1])oval(q.x+side*12,q.y,9,15,side*.45,col)}}return}
- if([10,20,22,23].includes(id)){for(let k=0;k<7;k++){let t=.45+k*.075;if(t<grow){let q=point(t);leaf(q.x,q.y,(k%2?1:-1)*1.05,ease((grow-t)*6)*1.15,col)}}return}
- if([3,9,11,12,21,24,25,26].includes(id)){for(let k=0;k<9;k++){let a=k*2.4,r=12+Math.sqrt(k)*19,xx=tx+Math.cos(a)*r,yy=ty+Math.sin(a)*r*.65;let z=ease(open*1.5-k*.045);if(z){g.strokeStyle='#83916b';g.lineWidth=2;g.beginPath();g.moveTo(tx,ty+40);g.lineTo(xx,yy);g.stroke();blossom(xx,yy,id===3?20:id===9?17:10,id,col,z)}}return}
- if(id===13){for(let k=0;k<5;k++){let q=point(.62+k*.085);blossom(q.x+(k%2?20:-20),q.y,35-k*3,id,col,ease(open*1.6-k*.12))}return}
- blossom(tx,ty,55+(i%3)*10,id,col,open);
- });
- // Stationary wrapping and ribbon, painted in front of the independently growing stems.
- const paperCol=colors.paper||(palette?'#d5a18a':'#e9d7ba');g.fillStyle=paperCol;g.beginPath();g.moveTo(290,560);g.lineTo(560,650);g.lineTo(865,550);g.lineTo(650,940);g.lineTo(495,940);g.closePath();g.fill();g.fillStyle='#fff1d83d';g.beginPath();g.moveTo(290,560);g.lineTo(560,650);g.lineTo(495,940);g.closePath();g.fill();if(bow!==2){const ribbon=colors.ribbon||(bow===1?'#792e42':'#526477');oval(515,790,65,23,-.45,ribbon);oval(620,790,65,23,.45,ribbon);oval(568,790,25,18,0,ribbon)}
+// Photographic bloom: feathered regions of the original image, animated independently.
+let photoCache=null;
+function photoGrowth(p){
+ const W=1536,H=1024,scale=Math.max(W/base.width,H/base.height);
+ if(!photoCache||photoCache.base!==base){
+ const photo=document.createElement('canvas');photo.width=W;photo.height=H;const ctx=photo.getContext('2d');ctx.drawImage(base,(W-base.width*scale)/2,(H-base.height*scale)/2,base.width*scale,base.height*scale);
+ const bg=document.createElement('canvas');bg.width=W;bg.height=H;const bc=bg.getContext('2d');bc.drawImage(photo,0,0);bc.save();bc.filter='blur(65px)';bc.drawImage(photo,0,0,180,850,0,0,1100,850);bc.restore();
+ photoCache={base,photo,bg};
+ }
+ const {photo,bg}=photoCache;g.drawImage(bg,0,0);
+ const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+ // Keep the original wrapping and the right-hand background stationary.
+ g.drawImage(photo,0,760,W,264,0,760,W,264);g.drawImage(photo,1100,0,436,760,1100,0,436,760);
+ const cols=5,rows=4,tw=220,th=190;
+ for(let row=rows-1;row>=0;row--)for(let col=0;col<cols;col++){
+ const x=col*tw,y=row*th,cx=x+tw/2,cy=y+th/2;
+ const order=(row===3?0:3-row)*.11+((col*3+row*2)%5)*.045;
+ const q=ease((p-order)/.52);if(q<=0)continue;
+ g.save();g.globalAlpha=q;g.translate(cx,cy+(1-q)*Math.min(140,Math.max(0,700-cy)*.22));g.scale(.45+.55*q,.45+.55*q);g.drawImage(photo,x,y,tw,th,-tw/2,-th/2,tw,th);g.restore();
+ }
+ if(p>.75){g.save();g.globalAlpha=ease((p-.75)/.25);g.drawImage(photo,0,0);g.restore()}
 }
-
 function paint(progress=1,typing=1){
 if(!base)return;
 const scale=Math.max(1536/base.width,1024/base.height);g.drawImage(base,(1536-base.width*scale)/2,(1024-base.height*scale)/2,base.width*scale,base.height*scale);
-// Render separate botanical layers, then dissolve to the finished photograph.
-if(progress<1){botanicalGrowth(Math.min(1,progress/.86));if(progress>.86){g.save();g.globalAlpha=(progress-.86)/.14;g.drawImage(base,(1536-base.width*scale)/2,(1024-base.height*scale)/2,base.width*scale,base.height*scale);g.restore()}}
+// Animate only source photograph pixels, never illustrated flowers.
+if(progress<1)photoGrowth(progress);
 let msg=$('message').value.trim(),to=$('recipient').value.trim(),from=$('sender').value.trim();
 if($('card').checked&&(msg||to||from)&&typing>=0){
 g.save();g.translate(1230,585);g.rotate(.075);g.shadowColor='#080401b0';g.shadowBlur=26;g.shadowOffsetY=15;
