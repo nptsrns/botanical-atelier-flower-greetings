@@ -1,0 +1,1960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flower Greetings 2027 — Bouquet Builder</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,600&family=Prompt:ital,wght@0,300;0,400;0,500;0,600;1,400&family=VT323&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-deep: #0c100d;
+      --bg-mid: #141a15;
+      --cream: #efe6d5;
+      --cream-bright: #f0e3c8;
+      --butter: #f0cf70;
+      --butter-soft: #f5e2a6;
+      --powder-blue: #8ba8d6;
+      --coral: #e88e7a;
+      --border-crisp: rgba(239, 230, 213, 0.28);
+      --border-active: #f0cf70;
+      --flash-intensity: 0.34;
+      --grain-opacity: 0.16;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-deep);
+      color: var(--cream);
+      font-family: 'Prompt', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Deeply underexposed near-black greenish background with radial flash falloff */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background:
+        radial-gradient(ellipse 68% 62% at 28% 58%, rgba(44, 52, 41, calc(var(--flash-intensity) * 1.45)) 0%, rgba(20, 26, 21, 0.65) 45%, rgba(10, 14, 11, 0.98) 100%),
+        linear-gradient(165deg, #0a0e0b 0%, #111712 45%, #0c100d 100%);
+      pointer-events: none;
+    }
+
+    /* Authentic 35mm organic film grain overlay using SVG feTurbulence */
+    .film-grain-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      pointer-events: none;
+      opacity: var(--grain-opacity);
+      mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.95'/%3E%3C/svg%3E");
+      background-repeat: repeat;
+      background-size: 220px 220px;
+    }
+
+    /* Subtle blurred foreground foliage vignette on corners */
+    .foliage-vignette {
+      position: fixed;
+      pointer-events: none;
+      z-index: 40;
+      filter: blur(11px);
+      opacity: 0.42;
+    }
+    .foliage-bl {
+      bottom: -36px;
+      left: -34px;
+      width: 240px;
+      height: 190px;
+    }
+    .foliage-tl {
+      top: -40px;
+      left: 16%;
+      width: 170px;
+      height: 110px;
+      opacity: 0.25;
+      filter: blur(14px);
+    }
+
+    .font-hand {
+      font-family: 'Caveat', 'Cormorant Garamond', cursive;
+    }
+    .font-serif-italic {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+    }
+    .font-stamp {
+      font-family: 'VT323', monospace;
+    }
+
+    /* Crisp snapshot panel surfaces */
+    .panel-glass {
+      background: rgba(16, 21, 17, 0.72);
+      border: 1px solid var(--border-crisp);
+      backdrop-filter: blur(4px);
+    }
+
+    .panel-card-active {
+      border-color: var(--butter) !important;
+      box-shadow: 0 0 0 1px rgba(240, 207, 112, 0.35);
+      background: rgba(34, 38, 28, 0.68);
+    }
+
+    /* Bouquet Stage with direct on-camera flash falloff */
+    .bouquet-stage {
+      position: relative;
+      background:
+        radial-gradient(circle at 46% 52%, rgba(255, 244, 214, calc(var(--flash-intensity) * 0.22)) 0%, rgba(16, 21, 17, 0.85) 54%, rgba(9, 12, 10, 0.98) 100%);
+      border: 1px solid rgba(239, 230, 213, 0.2);
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .bouquet-stage.drag-over {
+      border-color: var(--butter);
+      box-shadow: inset 0 0 40px rgba(240, 207, 112, 0.16);
+    }
+
+    /* Direct-flash hard cast shadow on placed flowers */
+    .placed-item {
+      position: absolute;
+      cursor: grab;
+      transform-origin: center center;
+      filter: drop-shadow(5px 9px 7px rgba(0, 0, 0, 0.78)) brightness(1.03) contrast(1.06);
+      transition: filter 0.15s ease;
+      touch-action: none;
+      user-select: none;
+    }
+    .placed-item:active {
+      cursor: grabbing;
+    }
+    .placed-item.selected {
+      filter: drop-shadow(6px 11px 9px rgba(0, 0, 0, 0.85)) brightness(1.08) contrast(1.08) drop-shadow(0 0 4px rgba(240, 207, 112, 0.6));
+    }
+
+    .item-controls {
+      position: absolute;
+      top: -34px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      align-items: center;
+      gap: 3px;
+      padding: 3px 5px;
+      border-radius: 999px;
+      background: rgba(12, 16, 13, 0.92);
+      border: 1px solid rgba(239, 230, 213, 0.35);
+      white-space: nowrap;
+      z-index: 999;
+    }
+    .placed-item.selected .item-controls,
+    .placed-item:hover .item-controls {
+      display: flex;
+    }
+
+    /* Amber 35mm film date stamp */
+    .date-stamp {
+      font-family: 'VT323', monospace;
+      color: #ff8c38;
+      text-shadow: 0 0 6px rgba(255, 115, 29, 0.75), 1px 1px 0 rgba(80, 20, 0, 0.8);
+      letter-spacing: 0.12em;
+      opacity: 0.92;
+    }
+
+    /* Scrollbar styling */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(12, 16, 13, 0.5);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(239, 230, 213, 0.25);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(240, 207, 112, 0.48);
+    }
+
+    /* Botanical item card in right panel */
+    .botanical-card {
+      transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .botanical-card:hover {
+      transform: translateY(-2px);
+      background: rgba(239, 230, 213, 0.08);
+      border-color: rgba(240, 207, 112, 0.65);
+    }
+    .botanical-card:active {
+      transform: scale(0.96);
+    }
+
+    /* Custom range slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(239, 230, 213, 0.2);
+      height: 4px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--butter);
+      border: 2px solid #141a15;
+      cursor: pointer;
+    }
+
+    /* Subtle kraft hang tag swing */
+    .hang-tag {
+      transform-origin: top center;
+      transform: rotate(8deg);
+      box-shadow: 4px 8px 14px rgba(0,0,0,0.65);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-[#f0cf70] selection:text-[#111712]">
+
+  <!-- Organic 35mm film grain overlay -->
+  <div class="film-grain-overlay" id="grainOverlay"></div>
+
+  <!-- Out-of-focus foreground foliage silhouettes -->
+  <svg class="foliage-vignette foliage-bl" viewBox="0 0 240 190" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="45" cy="145" rx="58" ry="26" transform="rotate(-24 45 145)" fill="#2d3f22"/>
+    <ellipse cx="105" cy="162" rx="48" ry="20" transform="rotate(14 105 162)" fill="#4e6336"/>
+    <ellipse cx="16" cy="95" rx="46" ry="18" transform="rotate(-58 16 95)" fill="#1d2916"/>
+    <ellipse cx="82" cy="118" rx="34" ry="13" transform="rotate(-42 82 118)" fill="#6b7e48"/>
+  </svg>
+  <svg class="foliage-vignette foliage-tl" viewBox="0 0 180 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="60" cy="30" rx="54" ry="22" transform="rotate(20 60 30)" fill="#25341c"/>
+    <ellipse cx="122" cy="18" rx="38" ry="16" transform="rotate(-12 122 18)" fill="#3b4d2b"/>
+  </svg>
+
+  <!-- Main Responsive Container -->
+  <div class="relative z-10 max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-7 py-3 sm:py-4 flex flex-col min-h-screen gap-3 sm:gap-4">
+
+    <!-- 1. TOP BAR -->
+    <header class="flex items-start sm:items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-baseline gap-x-3 gap-y-0">
+          <h1 class="font-hand text-3xl sm:text-5xl text-[#f5efe0] leading-none tracking-wide drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
+            Flower Greetings 2027
+          </h1>
+          <span class="font-serif-italic text-sm sm:text-lg text-[#efe6d5]/80 tracking-wider">
+            — <span data-i18n="subtitle">Bouquet Builder</span> —
+          </span>
+        </div>
+      </div>
+
+      <!-- Top Right Controls -->
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- TH / EN Toggle -->
+        <div class="flex items-center rounded-full border border-[#efe6d5]/40 bg-[#111712]/80 p-0.5 text-xs sm:text-sm font-medium">
+          <button id="langTH" type="button" class="px-3 py-1 rounded-full transition-colors text-[#efe6d5]/80 hover:text-white">
+            TH
+          </button>
+          <button id="langEN" type="button" class="px-3 py-1 rounded-full transition-colors bg-[#f0e3c8] text-[#141a15] font-semibold">
+            EN
+          </button>
+        </div>
+
+        <!-- Help (?) -->
+        <button id="helpBtn" type="button" title="Help" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-[#efe6d5]/35 bg-[#111712]/80 flex items-center justify-center text-[#efe6d5] hover:border-[#f0cf70] hover:text-[#f0cf70] transition-colors">
+          <span class="text-sm sm:text-base font-medium">?</span>
+        </button>
+
+        <!-- Fullscreen Toggle -->
+        <button id="fullscreenBtn" type="button" title="Fullscreen" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-[#efe6d5]/35 bg-[#111712]/80 flex items-center justify-center text-[#efe6d5] hover:border-[#f0cf70] hover:text-[#f0cf70] transition-colors">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. TWO-COLUMN MAIN WORKSPACE -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch flex-1">
+
+      <!-- LEFT COLUMN: Bouquet Stage / Snapshot Canvas -->
+      <section class="lg:col-span-6 flex flex-col">
+        <div id="bouquetStage" class="bouquet-stage rounded-2xl w-full flex-1 min-h-[430px] sm:min-h-[520px] lg:min-h-[560px] shadow-[0_18px_48px_rgba(0,0,0,0.72)]">
+          
+          <!-- Subtle Stage Controls (Top-Left) -->
+          <div class="absolute top-3 left-3 z-30 flex items-center gap-2">
+            <button id="clearStageBtn" type="button" class="px-2.5 py-1 rounded-full text-[11px] sm:text-xs bg-[#0c100d]/80 border border-[#efe6d5]/25 text-[#efe6d5]/80 hover:border-[#e88e7a] hover:text-[#e88e7a] transition-colors flex items-center gap-1">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+              <span data-i18n="clearBtn">Clear</span>
+            </button>
+            <span id="itemCountBadge" class="px-2.5 py-1 rounded-full text-[11px] sm:text-xs bg-[#0c100d]/70 border border-[#efe6d5]/15 text-[#efe6d5]/70">
+              0 <span data-i18n="stems">stems</span>
+            </span>
+          </div>
+
+          <!-- Optional 35mm Amber LCD Date Stamp -->
+          <div id="stageDateStamp" class="date-stamp absolute bottom-3 right-4 z-30 text-xl sm:text-2xl pointer-events-none">
+            '27 03 14
+          </div>
+
+          <!-- Drop Hint Toast -->
+          <div id="dropHint" class="pointer-events-none absolute top-3 right-3 z-30 px-2.5 py-1 rounded-full text-[11px] bg-[#0c100d]/75 border border-[#efe6d5]/20 text-[#efe6d5]/70 hidden sm:flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#f0cf70]"></span>
+            <span data-i18n="dropHint">Drag or click flowers to add</span>
+          </div>
+
+          <!-- Bouquet Wrapping Paper Layer (Back) -->
+          <div id="wrapLayerBack" class="absolute inset-0 flex items-end justify-center pointer-events-none z-10 pb-0">
+            <!-- Rendered by JS -->
+          </div>
+
+          <!-- Placed Flowers & Foliage Layer -->
+          <div id="flowersLayer" class="absolute inset-0 z-20">
+            <!-- Interactive placed items rendered by JS -->
+          </div>
+
+          <!-- Wrapping Paper Front Cuff + Bow + Hang Tag Layer -->
+          <div id="wrapLayerFront" class="absolute inset-0 flex items-end justify-center pointer-events-none z-30">
+            <!-- Rendered by JS -->
+          </div>
+
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: Tabbed Builder Panel -->
+      <section class="lg:col-span-6 flex flex-col gap-3">
+        <!-- 5 Category Tabs -->
+        <nav class="grid grid-cols-5 gap-1.5 sm:gap-2" role="tablist">
+          <button type="button" data-tab="flowers" class="tab-btn panel-glass rounded-xl py-2 sm:py-2.5 px-1 flex flex-col items-center justify-center gap-1 text-[10px] sm:text-xs transition-all panel-card-active">
+            <svg class="w-4 h-4 sm:w-5 sm:h-5 text-[#f0cf70]" viewBox="0 0 24 24" fill="currentColor">
+              <circle cx="12" cy="7" r="3"/><circle cx="16.5" cy="10.5" r="3"/><circle cx="14.5" cy="16" r="3"/><circle cx="9.5" cy="16" r="3"/><circle cx="7.5" cy="10.5" r="3"/>
+              <circle cx="12" cy="12" r="2.2" fill="#141a15"/>
+            </svg>
+            <span class="truncate max-w-full" data-i18n="tabFlowers">Flowers</span>
+          </button>
+
+          <button type="button" data-tab="foliage" class="tab-btn panel-glass rounded-xl py-2 sm:py-2.5 px-1 flex flex-col items-center justify-center gap-1 text-[10px] sm:text-xs text-[#efe6d5]/80 hover:border-[#efe6d5]/55 transition-all">
+            <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+              <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+            </svg>
+            <span class="truncate max-w-full" data-i18n="tabFoliage">Foliage</span>
+          </button>
+
+          <button type="button" data-tab="wrapping" class="tab-btn panel-glass rounded-xl py-2 sm:py-2.5 px-1 flex flex-col items-center justify-center gap-1 text-[10px] sm:text-xs text-[#efe6d5]/80 hover:border-[#efe6d5]/55 transition-all">
+            <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 5l8 16 8-16-4 2-4-3-4 3-4-2z"/>
+              <path d="M9 13h6"/>
+            </svg>
+            <span class="truncate max-w-full" data-i18n="tabWrapping">Wrapping</span>
+          </button>
+
+          <button type="button" data-tab="bow" class="tab-btn panel-glass rounded-xl py-2 sm:py-2.5 px-1 flex flex-col items-center justify-center gap-1 text-[10px] sm:text-xs text-[#efe6d5]/80 hover:border-[#efe6d5]/55 transition-all">
+            <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 12c-2-3-7-4-7-1s5 2 7 1zM12 12c2-3 7-4 7-1s-5 2-7 1z"/>
+              <path d="M12 12l-3 8m3-8l3 8"/>
+              <circle cx="12" cy="12" r="1.4" fill="currentColor"/>
+            </svg>
+            <span class="truncate max-w-full" data-i18n="tabBow">Bow</span>
+          </button>
+
+          <button type="button" data-tab="card" class="tab-btn panel-glass rounded-xl py-2 sm:py-2.5 px-1 flex flex-col items-center justify-center gap-1 text-[10px] sm:text-xs text-[#efe6d5]/80 hover:border-[#efe6d5]/55 transition-all">
+            <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="5" width="18" height="14" rx="2"/>
+              <path d="M3 8l9 5 9-5"/>
+            </svg>
+            <span class="truncate max-w-full" data-i18n="tabCard">Card</span>
+          </button>
+        </nav>
+
+        <!-- Tab Content Container -->
+        <div class="panel-glass rounded-2xl p-3.5 sm:p-4 flex-1 flex flex-col gap-3 min-h-[380px] overflow-y-auto max-h-[540px]">
+
+          <!-- Tab 1: Flowers + Quick Preview of Fillers -->
+          <div id="tab-flowers" class="tab-pane flex flex-col gap-3">
+            <div class="flex items-center justify-between border-b border-[#efe6d5]/15 pb-1.5">
+              <h2 class="font-serif-italic text-lg sm:text-xl text-[#f5efe0]">
+                <span data-i18n="flowersHeading">Flowers (ดอกไม้)</span>
+              </h2>
+              <span class="text-[11px] text-[#efe6d5]/60" data-i18n="clickOrDrag">Click or drag</span>
+            </div>
+            <div id="flowersGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 sm:gap-2.5"></div>
+          </div>
+
+          <!-- Tab 2: Fillers & Foliage -->
+          <div id="tab-foliage" class="tab-pane hidden flex-col gap-3">
+            <div class="flex items-center justify-between border-b border-[#efe6d5]/15 pb-1.5">
+              <h2 class="font-serif-italic text-lg sm:text-xl text-[#f5efe0]">
+                <span data-i18n="foliageHeading">Fillers &amp; Foliage (ใบและไม้ประกอบ)</span>
+              </h2>
+              <span class="text-[11px] text-[#efe6d5]/60" data-i18n="clickOrDrag">Click or drag</span>
+            </div>
+            <div id="foliageGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 sm:gap-2.5"></div>
+          </div>
+
+          <!-- Tab 3: Wrapping Paper -->
+          <div id="tab-wrapping" class="tab-pane hidden flex-col gap-3">
+            <div class="border-b border-[#efe6d5]/15 pb-1.5">
+              <h2 class="font-serif-italic text-lg sm:text-xl text-[#f5efe0]" data-i18n="wrappingHeading">
+                Wrapping Paper (กระดาษห่อ)
+              </h2>
+            </div>
+            <div id="wrappingOptions" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+          </div>
+
+          <!-- Tab 4: Bow Color & Size -->
+          <div id="tab-bow" class="tab-pane hidden flex-col gap-4">
+            <div class="border-b border-[#efe6d5]/15 pb-1.5">
+              <h2 class="font-serif-italic text-lg sm:text-xl text-[#f5efe0]" data-i18n="bowHeading">
+                Ribbon &amp; Bow (โบและริบบิ้น)
+              </h2>
+            </div>
+            <div>
+              <p class="text-xs text-[#efe6d5]/70 mb-2" data-i18n="bowColorLabel">Ribbon Color</p>
+              <div id="bowColorOptions" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+            </div>
+            <div>
+              <p class="text-xs text-[#efe6d5]/70 mb-2" data-i18n="bowSizeLabel">Bow Size</p>
+              <div id="bowSizeTabOptions" class="grid grid-cols-3 gap-2.5"></div>
+            </div>
+          </div>
+
+          <!-- Tab 5: Card Message & 35mm Controls -->
+          <div id="tab-card" class="tab-pane hidden flex-col gap-3">
+            <div class="border-b border-[#efe6d5]/15 pb-1.5">
+              <h2 class="font-serif-italic text-lg sm:text-xl text-[#f5efe0]" data-i18n="cardHeading">
+                Greeting Card &amp; Film (การ์ดอวยพรและฟิล์ม)
+              </h2>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="flex flex-col gap-1 text-xs">
+                <span class="text-[#efe6d5]/75" data-i18n="toLabel">To (ถึง)</span>
+                <input id="cardTo" type="text" maxlength="32" value="Dearest Friend" class="rounded-lg bg-[#0c100d]/85 border border-[#efe6d5]/25 px-3 py-2 text-sm text-[#f5efe0] focus:border-[#f0cf70] outline-none" />
+              </label>
+              <label class="flex flex-col gap-1 text-xs">
+                <span class="text-[#efe6d5]/75" data-i18n="fromLabel">From (จาก)</span>
+                <input id="cardFrom" type="text" maxlength="32" value="With Love" class="rounded-lg bg-[#0c100d]/85 border border-[#efe6d5]/25 px-3 py-2 text-sm text-[#f5efe0] focus:border-[#f0cf70] outline-none" />
+              </label>
+            </div>
+
+            <label class="flex flex-col gap-1 text-xs">
+              <span class="text-[#efe6d5]/75" data-i18n="tagLabel">Hang Tag Text (ข้อความบนป้าย)</span>
+              <input id="tagTextInput" type="text" maxlength="22" value="Flower Greetings" class="rounded-lg bg-[#0c100d]/85 border border-[#efe6d5]/25 px-3 py-2 text-sm text-[#f5efe0] focus:border-[#f0cf70] outline-none" />
+            </label>
+
+            <label class="flex flex-col gap-1 text-xs">
+              <span class="text-[#efe6d5]/75" data-i18n="messageLabel">Greeting Message (ข้อความอวยพร)</span>
+              <textarea id="cardMessage" rows="2" maxlength="120" class="rounded-lg bg-[#0c100d]/85 border border-[#efe6d5]/25 px-3 py-2 text-sm text-[#f5efe0] focus:border-[#f0cf70] outline-none resize-none">May 2027 bring quiet mornings, warm light, and blooming days.</textarea>
+            </label>
+
+            <div class="flex items-center justify-between pt-1">
+              <label class="flex items-center gap-2 text-xs sm:text-sm cursor-pointer">
+                <input id="dateStampToggle" type="checkbox" checked class="accent-[#f0cf70] w-4 h-4 rounded" />
+                <span data-i18n="dateStampLabel">35mm Date Stamp</span>
+              </label>
+              <input id="dateStampText" type="text" maxlength="12" value="'27 03 14" class="font-stamp text-lg w-28 text-center rounded-lg bg-[#0c100d]/85 border border-[#efe6d5]/25 px-2 py-0.5 text-[#ff8c38] focus:border-[#f0cf70] outline-none" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[#efe6d5]/15">
+              <label class="flex flex-col gap-1.5 text-xs">
+                <div class="flex justify-between">
+                  <span class="text-[#efe6d5]/80" data-i18n="flashLabel">Direct Flash Intensity</span>
+                  <span id="flashVal" class="text-[#f0cf70]">65%</span>
+                </div>
+                <input id="flashSlider" type="range" min="15" max="100" value="65" />
+              </label>
+
+              <label class="flex flex-col gap-1.5 text-xs">
+                <div class="flex justify-between">
+                  <span class="text-[#efe6d5]/80" data-i18n="grainLabel">35mm Film Grain</span>
+                  <span id="grainVal" class="text-[#f0cf70]">55%</span>
+                </div>
+                <input id="grainSlider" type="range" min="0" max="100" value="55" />
+              </label>
+            </div>
+          </div>
+
+        </div>
+      </section>
+    </main>
+
+    <!-- 3. BOTTOM ACTION BAR -->
+    <footer class="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
+
+      <!-- Bouquet Style Thumbnails -->
+      <div class="md:col-span-3 panel-glass rounded-2xl p-3 flex flex-col gap-2">
+        <div class="text-xs font-serif-italic text-[#f5efe0] tracking-wide" data-i18n="bouquetStyleLabel">
+          Bouquet Style (แบบช่อ)
+        </div>
+        <div id="styleThumbs" class="grid grid-cols-3 gap-2 flex-1"></div>
+      </div>
+
+      <!-- Visual Formula Strip -->
+      <div class="md:col-span-4 panel-glass rounded-2xl p-3 flex flex-col justify-between gap-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-serif-italic text-[#f5efe0] tracking-wide" data-i18n="formulaLabel">
+            Bouquet Builder Formula
+          </span>
+          <button id="randomizeBtn" type="button" class="text-[11px] px-2.5 py-0.5 rounded-full border border-[#efe6d5]/30 text-[#f5e2a6] hover:bg-[#f0cf70]/15 transition-colors flex items-center gap-1">
+            <span>↻</span>
+            <span data-i18n="randomizeBtn">Randomize</span>
+          </button>
+        </div>
+        <div class="flex items-center justify-around gap-1 py-1 text-[10px] sm:text-[11px] text-[#efe6d5]/80" id="formulaStrip">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Bow Size Selector -->
+      <div class="md:col-span-3 panel-glass rounded-2xl p-3 flex flex-col gap-2">
+        <div class="text-xs font-serif-italic text-[#f5efe0] tracking-wide" data-i18n="bowSizeFooterLabel">
+          Bow Size (ขนาดโบ)
+        </div>
+        <div id="bowSizeFooter" class="grid grid-cols-3 gap-2 flex-1"></div>
+      </div>
+
+      <!-- Primary & Secondary CTA Buttons -->
+      <div class="md:col-span-2 flex flex-col gap-2 justify-center">
+        <button id="buildBtn" type="button" class="w-full py-2.5 sm:py-3 px-3 rounded-xl bg-[#f0cf70] hover:bg-[#f5dc8c] text-[#141a15] font-semibold text-xs sm:text-sm shadow-[0_6px_20px_rgba(240,207,112,0.22)] transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"/>
+          </svg>
+          <span data-i18n="buildBtn">Build Bouquet</span>
+        </button>
+
+        <button id="downloadBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-[#111712]/90 border border-[#efe6d5]/35 hover:border-[#f0cf70] text-[#f5efe0] font-medium text-xs sm:text-sm transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+          </svg>
+          <span data-i18n="downloadBtn">Download Card</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- HELP MODAL -->
+  <div id="helpModal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="panel-glass rounded-2xl max-w-md w-full p-5 sm:p-6 relative shadow-2xl">
+      <button id="closeHelpBtn" type="button" class="absolute top-3 right-3 w-8 h-8 rounded-full border border-[#efe6d5]/25 flex items-center justify-center text-[#efe6d5]/80 hover:text-[#f0cf70]">✕</button>
+      <h3 class="font-hand text-3xl text-[#f5efe0] mb-2" data-i18n="helpTitle">How to Build Your Bouquet</h3>
+      <ul class="space-y-2.5 text-xs sm:text-sm text-[#efe6d5]/85 list-disc pl-5">
+        <li data-i18n="help1">Click or drag any flower or foliage sprig from the right panel onto the bouquet stage.</li>
+        <li data-i18n="help2">Drag placed stems to arrange them candidly. Hover or tap a flower for Rotate, Scale, Layer, and Delete controls.</li>
+        <li data-i18n="help3">Use your mouse wheel over a placed flower to gently rotate its angle.</li>
+        <li data-i18n="help4">Customize the wrapping paper, bow color/size, hang tag, greeting message, and 35mm date stamp.</li>
+        <li data-i18n="help5">Click Download Card to save a high-resolution PNG snapshot with direct-flash shadows and organic film grain.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- FINAL CARD PREVIEW MODAL -->
+  <div id="previewModal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/82 backdrop-blur-sm p-4">
+    <div class="panel-glass rounded-2xl max-w-lg w-full p-4 sm:p-5 relative shadow-2xl flex flex-col gap-3 max-h-[92vh]">
+      <div class="flex items-center justify-between">
+        <h3 class="font-hand text-2xl sm:text-3xl text-[#f5efe0]" data-i18n="previewTitle">35mm Snapshot Preview</h3>
+        <button id="closePreviewBtn" type="button" class="w-8 h-8 rounded-full border border-[#efe6d5]/25 flex items-center justify-center text-[#efe6d5]/80 hover:text-[#f0cf70]">✕</button>
+      </div>
+      <div class="overflow-hidden rounded-xl border border-[#efe6d5]/20 bg-[#0a0e0b] flex items-center justify-center">
+        <canvas id="previewCanvas" class="w-full h-auto max-h-[65vh] object-contain"></canvas>
+      </div>
+      <div class="flex items-center justify-end gap-2">
+        <button id="modalCloseSecondary" type="button" class="px-4 py-2 rounded-xl border border-[#efe6d5]/30 text-xs sm:text-sm text-[#efe6d5] hover:border-[#efe6d5]" data-i18n="keepEditingBtn">Keep Editing</button>
+        <button id="modalDownloadBtn" type="button" class="px-4 py-2 rounded-xl bg-[#f0cf70] text-[#141a15] font-semibold text-xs sm:text-sm hover:bg-[#f5dc8c]" data-i18n="downloadPngBtn">Download PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden Export Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[120] px-4 py-2 rounded-full bg-[#141a15] border border-[#f0cf70]/60 text-[#f5efe0] text-xs sm:text-sm shadow-xl opacity-0 pointer-events-none transition-opacity duration-300">
+    Saved!
+  </div>
+
+  <script>
+    // =========================================================================
+    // 2. REALISTIC PROCEDURAL HTML5 CANVAS BOTANICAL TEXTURE ENGINE
+    //    Generates high-detail cached PNG data-URLs with translucent layered
+    //    petals, crinkle/ruffle shading, fine veining, inner cup shadows,
+    //    textured stamens, and direct-flash specular highlights.
+    // =========================================================================
+    const TEXTURE_CACHE = new Map();
+
+    // Deterministic seeded PRNG so every flower looks consistent across renders
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function() {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function drawRuffledPetal(ctx, rx, ry, innerColor, midColor, outerColor, rng, crinkle = 0.16, veinAlpha = 0.18) {
+      const steps = 16;
+      ctx.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const a = (i / steps) * Math.PI * 2;
+        const wave = 1 + Math.sin(a * 5 + rng() * 2) * crinkle + (rng() - 0.5) * crinkle * 0.65;
+        const x = Math.cos(a) * rx * wave;
+        const y = Math.sin(a) * ry * wave - ry * 0.55;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+
+      const grad = ctx.createRadialGradient(0, -ry * 0.15, rx * 0.08, 0, -ry * 0.65, Math.max(rx, ry) * 1.25);
+      grad.addColorStop(0, innerColor);
+      grad.addColorStop(0.58, midColor);
+      grad.addColorStop(1, outerColor);
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Delicate translucent petal veining
+      ctx.save();
+      ctx.strokeStyle = `rgba(110, 42, 36, ${veinAlpha})`;
+      ctx.lineWidth = 0.7;
+      for (let v = -3; v <= 3; v++) {
+        ctx.beginPath();
+        ctx.moveTo(v * rx * 0.12, -ry * 0.05);
+        ctx.quadraticCurveTo(v * rx * 0.24, -ry * 0.65, v * rx * 0.36, -ry * 1.32);
+        ctx.stroke();
+      }
+      // Subtle flash specular rim along upper petal edge
+      ctx.strokeStyle = 'rgba(255, 248, 232, 0.34)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(0, -ry * 0.6, rx * 0.78, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function renderRealisticBotanical(id, size = 280) {
+      if (TEXTURE_CACHE.has(id)) return TEXTURE_CACHE.get(id);
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const cx = size / 2;
+      const cy = size / 2;
+      const rng = mulberry32(id.split('').reduce((acc, c) => acc * 31 + c.charCodeAt(0), 17));
+
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      if (id === 'peony') {
+        // Large coral-pink ruffled papery peony with dense buttery-yellow stamen center
+        const layers = [
+          { count: 10, rx: 38, ry: 46, r: 22, c0: '#9e3e38', c1: '#d97668', c2: '#f2b1a0' },
+          { count: 11, rx: 33, ry: 41, r: 16, c0: '#b54d44', c1: '#e48978', c2: '#f7c4b4' },
+          { count: 10, rx: 28, ry: 35, r: 12, c0: '#c75c50', c1: '#eb9786', c2: '#fbd6c8' },
+          { count: 8,  rx: 22, ry: 27, r: 9,  c0: '#b85042', c1: '#e88a76', c2: '#f9cbbd' }
+        ];
+        layers.forEach((L, li) => {
+          for (let i = 0; i < L.count; i++) {
+            const ang = (i / L.count) * Math.PI * 2 + li * 0.41 + (rng() - 0.5) * 0.2;
+            ctx.save();
+            ctx.rotate(ang);
+            ctx.translate(0, -L.r);
+            ctx.shadowColor = 'rgba(40, 12, 10, 0.35)';
+            ctx.shadowBlur = 6;
+            drawRuffledPetal(ctx, L.rx, L.ry, L.c0, L.c1, L.c2, rng, 0.19, 0.18);
+            ctx.restore();
+          }
+        });
+        // Deep inner cup shadow
+        const cup = ctx.createRadialGradient(0, 0, 4, 0, 0, 34);
+        cup.addColorStop(0, 'rgba(65, 22, 10, 0.72)');
+        cup.addColorStop(1, 'rgba(65, 22, 10, 0)');
+        ctx.fillStyle = cup;
+        ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.fill();
+        // Dense buttery-yellow stamens
+        for (let s = 0; s < 130; s++) {
+          const a = rng() * Math.PI * 2;
+          const d = Math.pow(rng(), 0.7) * 32;
+          const x = Math.cos(a) * d;
+          const y = Math.sin(a) * d;
+          ctx.strokeStyle = s % 3 === 0 ? '#d99a1e' : '#f2c64b';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(x * 0.35, y * 0.35);
+          ctx.lineTo(x, y);
+          ctx.stroke();
+          ctx.fillStyle = s % 2 === 0 ? '#fce38a' : '#e8b32e';
+          ctx.beginPath(); ctx.arc(x, y, 2.3 + rng() * 1.4, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (id === 'rose') {
+        // Creamy pale butter-yellow garden rose with spiral inner folds & blown outer edges
+        for (let ring = 0; ring < 5; ring++) {
+          const count = 6 + ring;
+          const dist = 42 - ring * 7.5;
+          const pSize = 36 - ring * 5.2;
+          for (let i = 0; i < count; i++) {
+            const ang = (i / count) * Math.PI * 2 + ring * 0.55;
+            ctx.save();
+            ctx.rotate(ang);
+            ctx.translate(0, -dist * 0.35);
+            ctx.shadowColor = 'rgba(70, 52, 24, 0.28)';
+            ctx.shadowBlur = 5;
+            drawRuffledPetal(
+              ctx, pSize, pSize * 1.05,
+              ring < 2 ? '#d6ba7d' : '#c9a65e',
+              ring < 2 ? '#f0e0b6' : '#e8d094',
+              ring < 2 ? '#fff9e6' : '#f5e4b8',
+              rng, 0.11, 0.08
+            );
+            ctx.restore();
+          }
+        }
+        // Tight center spiral
+        for (let i = 0; i < 6; i++) {
+          ctx.save();
+          ctx.rotate(i * 1.05);
+          ctx.strokeStyle = '#c49f54';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(3, 0, 5 + i * 2.2, 0.2, Math.PI * 1.35);
+          ctx.stroke();
+          ctx.restore();
+        }
+      } else if (id === 'chrysanthemum') {
+        for (let ring = 0; ring < 5; ring++) {
+          const count = 22 - ring * 3;
+          const len = 82 - ring * 13;
+          for (let i = 0; i < count; i++) {
+            const ang = (i / count) * Math.PI * 2 + ring * 0.27;
+            ctx.save();
+            ctx.rotate(ang);
+            const g = ctx.createLinearGradient(0, 0, 0, -len);
+            g.addColorStop(0, '#9e620a');
+            g.addColorStop(0.55, ring % 2 === 0 ? '#e3a622' : '#d69719');
+            g.addColorStop(1, '#f7d56b');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.ellipse(0, -len * 0.55, 7 - ring * 0.6, len * 0.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+        ctx.fillStyle = '#8f5908';
+        ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
+      } else if (id === 'tulip') {
+        // Stem
+        ctx.strokeStyle = '#4c6637'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(0, 118); ctx.quadraticCurveTo(-4, 60, 0, 18); ctx.stroke();
+        // Outer & inner cupped dusty-pink petals
+        const petals = [
+          { ang: -0.38, x: -24, rx: 32, ry: 58, c0: '#9e4747', c1: '#d9827e', c2: '#f0b6b1' },
+          { ang: 0.38,  x: 24,  rx: 32, ry: 58, c0: '#a34a4a', c1: '#de8a85', c2: '#f2bcb6' },
+          { ang: 0,     x: 0,   rx: 36, ry: 62, c0: '#ad5250', c1: '#e6948e', c2: '#f7cac4' }
+        ];
+        petals.forEach(p => {
+          ctx.save();
+          ctx.translate(p.x, 34);
+          ctx.rotate(p.ang);
+          ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 8;
+          drawRuffledPetal(ctx, p.rx, p.ry, p.c0, p.c1, p.c2, rng, 0.06, 0.16);
+          ctx.restore();
+        });
+      } else if (id === 'carnation') {
+        for (let ring = 0; ring < 4; ring++) {
+          const count = 14 - ring * 2;
+          const r = 68 - ring * 13;
+          for (let i = 0; i < count; i++) {
+            const ang = (i / count) * Math.PI * 2 + ring * 0.35;
+            ctx.save();
+            ctx.rotate(ang);
+            drawRuffledPetal(ctx, 20, r * 0.65, '#8f2e30', '#dc7573', '#f5b5b2', rng, 0.28, 0.2);
+            ctx.restore();
+          }
+        }
+      } else if (id === 'gerbera') {
+        for (let i = 0; i < 26; i++) {
+          const ang = (i / 26) * Math.PI * 2;
+          ctx.save();
+          ctx.rotate(ang);
+          const g = ctx.createLinearGradient(0, -18, 0, -96);
+          g.addColorStop(0, '#c78c10'); g.addColorStop(0.5, '#f0be30'); g.addColorStop(1, '#f9de7a');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.ellipse(0, -56, 8.5, 38, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        const dg = ctx.createRadialGradient(0, 0, 2, 0, 0, 28);
+        dg.addColorStop(0, '#24170a'); dg.addColorStop(0.65, '#4a3114'); dg.addColorStop(1, '#7a541d');
+        ctx.fillStyle = dg; ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2); ctx.fill();
+        for (let i = 0; i < 65; i++) {
+          const a = i * 2.39996; const r = Math.sqrt(i) * 3.1;
+          ctx.fillStyle = i % 2 === 0 ? '#b88228' : '#3a240e';
+          ctx.beginPath(); ctx.arc(Math.cos(a) * r, Math.sin(a) * r, 2, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (id === 'sunflower') {
+        for (let i = 0; i < 22; i++) {
+          const ang = (i / 22) * Math.PI * 2;
+          ctx.save(); ctx.rotate(ang);
+          const g = ctx.createLinearGradient(0, -32, 0, -104);
+          g.addColorStop(0, '#b57809'); g.addColorStop(0.5, '#eba81e'); g.addColorStop(1, '#f7d154');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.moveTo(0, -28); ctx.quadraticCurveTo(-13, -64, 0, -104); ctx.quadraticCurveTo(13, -64, 0, -28); ctx.fill();
+          ctx.restore();
+        }
+        ctx.fillStyle = '#241509'; ctx.beginPath(); ctx.arc(0, 0, 42, 0, Math.PI * 2); ctx.fill();
+        // Realistic Fibonacci seed disc
+        for (let i = 0; i < 190; i++) {
+          const a = i * 2.39996; const r = Math.sqrt(i) * 2.9;
+          ctx.fillStyle = r < 14 ? '#1b0f06' : (i % 3 === 0 ? '#6e471f' : '#3b2410');
+          ctx.beginPath(); ctx.arc(Math.cos(a) * r, Math.sin(a) * r, 2.2, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (id === 'hydrangea' || id === 'mini-hydrangea') {
+        // Cool powder-blue 4-petal florets with tiny dark centers & depth shading
+        const count = id === 'hydrangea' ? 28 : 13;
+        const spread = id === 'hydrangea' ? 68 : 44;
+        const palette = [['#4b699e','#7ea0d6','#b9cff0'], ['#5b7bb3','#8eaee0','#c6d9f5'], ['#3f5a8a','#6c8cc2','#a6c0e8']];
+        for (let i = 0; i < count; i++) {
+          const a = i * 2.39996;
+          const r = Math.sqrt(i / count) * spread;
+          const fx = Math.cos(a) * r;
+          const fy = Math.sin(a) * r;
+          const pal = palette[i % palette.length];
+          ctx.save();
+          ctx.translate(fx, fy);
+          ctx.rotate(rng() * Math.PI);
+          ctx.shadowColor = 'rgba(15, 25, 45, 0.45)'; ctx.shadowBlur = 5;
+          for (let p = 0; p < 4; p++) {
+            ctx.save();
+            ctx.rotate(p * (Math.PI / 2));
+            const g = ctx.createRadialGradient(0, -10, 2, 0, -12, 16);
+            g.addColorStop(0, pal[0]); g.addColorStop(0.55, pal[1]); g.addColorStop(1, pal[2]);
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.ellipse(0, -11, 9.5, 11, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
+          ctx.fillStyle = '#e8eef7'; ctx.beginPath(); ctx.arc(0, 0, 2.8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#3b4e70'; ctx.beginPath(); ctx.arc(0, 0, 1.3, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+      } else if (id === 'iris') {
+        // Periwinkle/lavender-blue bearded iris with veined arching falls & bright yellow beards
+        ctx.strokeStyle = '#475c32'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(0, 118); ctx.lineTo(0, 12); ctx.stroke();
+        // Upright standards
+        [[-16, -0.25, 26, 62], [18, 0.28, 22, 54]].forEach(([x, rot, rx, ry]) => {
+          ctx.save(); ctx.translate(x, -8); ctx.rotate(rot);
+          drawRuffledPetal(ctx, rx, ry, '#453e7a', '#7c76bf', '#b3aee6', rng, 0.16, 0.28);
+          ctx.restore();
+        });
+        // Arching falls
+        [[-1.15, 32, 64], [1.15, 32, 64], [3.14, 30, 56]].forEach(([rot, rx, ry]) => {
+          ctx.save(); ctx.rotate(rot);
+          drawRuffledPetal(ctx, rx, ry, '#3c366e', '#6f6bb5', '#a5a1de', rng, 0.15, 0.3);
+          // Bright yellow beard stripe
+          const bg = ctx.createLinearGradient(0, -4, 0, -48);
+          bg.addColorStop(0, '#f2c12e'); bg.addColorStop(1, '#fce68a');
+          ctx.fillStyle = bg;
+          ctx.beginPath(); ctx.ellipse(0, -24, 6.5, 22, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        });
+      } else if (id === 'anemone') {
+        for (let i = 0; i < 8; i++) {
+          ctx.save(); ctx.rotate((i / 8) * Math.PI * 2 + (rng() - 0.5) * 0.12);
+          drawRuffledPetal(ctx, 32, 52, '#cfc8b8', '#ece6d8', '#fbf8f0', rng, 0.12, 0.08);
+          ctx.restore();
+        }
+        ctx.fillStyle = '#14151c'; ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#252836'; ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill();
+        for (let i = 0; i < 24; i++) {
+          const a = (i / 24) * Math.PI * 2;
+          ctx.fillStyle = '#0c0d12';
+          ctx.beginPath(); ctx.arc(Math.cos(a) * 28, Math.sin(a) * 28, 3.2, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (id === 'ranunculus') {
+        for (let ring = 0; ring < 7; ring++) {
+          const count = 9 + (ring < 3 ? 2 : 0);
+          const dist = 36 - ring * 5;
+          const pSize = 32 - ring * 3.8;
+          for (let i = 0; i < count; i++) {
+            ctx.save();
+            ctx.rotate((i / count) * Math.PI * 2 + ring * 0.5);
+            ctx.translate(0, -dist * 0.3);
+            drawRuffledPetal(ctx, pSize, pSize, '#b5800e', '#ebb930', '#fae084', rng, 0.09, 0.07);
+            ctx.restore();
+          }
+        }
+      } else if (id === 'camellia') {
+        for (let ring = 0; ring < 4; ring++) {
+          const count = 8 - (ring === 3 ? 2 : 0);
+          const r = 60 - ring * 13;
+          for (let i = 0; i < count; i++) {
+            ctx.save();
+            ctx.rotate((i / count) * Math.PI * 2 + ring * 0.38);
+            drawRuffledPetal(ctx, 28 - ring * 3, r * 0.78, '#7a201b', '#c94c42', '#eb847a', rng, 0.06, 0.09);
+            ctx.restore();
+          }
+        }
+        for (let i = 0; i < 20; i++) {
+          const a = (i / 20) * Math.PI * 2;
+          ctx.fillStyle = '#f2c94c';
+          ctx.beginPath(); ctx.arc(Math.cos(a) * 10, Math.sin(a) * 10, 2.5, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (id === 'daisy') {
+        // Tiny white star petals with golden dome centers on fine stems
+        const heads = [[-36, -34, 0.9], [36, -24, 0.85], [0, 8, 0.8], [-18, -68, 0.72]];
+        ctx.strokeStyle = '#4e6336'; ctx.lineWidth = 3.2;
+        heads.forEach(([x, y]) => {
+          ctx.beginPath(); ctx.moveTo(0, 118); ctx.quadraticCurveTo(x * 0.3, 40, x, y); ctx.stroke();
+        });
+        heads.forEach(([x, y, s]) => {
+          ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+          for (let i = 0; i < 12; i++) {
+            ctx.save(); ctx.rotate((i / 12) * Math.PI * 2);
+            ctx.fillStyle = '#f5f0e2';
+            ctx.beginPath(); ctx.ellipse(0, -18, 4.5, 13, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
+          const g = ctx.createRadialGradient(-2, -2, 1, 0, 0, 10);
+          g.addColorStop(0, '#fce078'); g.addColorStop(1, '#c98e14');
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 9.5, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        });
+      } else if (id === 'eucalyptus') {
+        ctx.strokeStyle = '#4e6154'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(0, 118); ctx.quadraticCurveTo(-8, 10, 6, -104); ctx.stroke();
+        const leaves = [
+          [-34, 62, -0.45, 32, 24], [34, 46, 0.45, 32, 24],
+          [-36, 4, -0.5, 30, 22],   [36, -14, 0.42, 29, 21],
+          [-26, -48, -0.55, 25, 19], [24, -66, 0.5, 22, 17]
+        ];
+        leaves.forEach(([x, y, rot, rx, ry]) => {
+          ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+          const g = ctx.createRadialGradient(-rx * 0.25, -ry * 0.25, 2, 0, 0, rx * 1.2);
+          g.addColorStop(0, '#8ea396'); g.addColorStop(0.6, '#62786a'); g.addColorStop(1, '#44574b');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(220, 232, 224, 0.25)'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(-rx * 0.85, 0); ctx.lineTo(rx * 0.85, 0); ctx.stroke();
+          ctx.restore();
+        });
+      } else if (id === 'cedar') {
+        ctx.strokeStyle = '#334522'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(0, 118); ctx.quadraticCurveTo(-6, 10, 4, -102); ctx.stroke();
+        for (let y = 84; y >= -86; y -= 22) {
+          const w = 78 - Math.abs(y) * 0.38;
+          [-1, 1].forEach(dir => {
+            ctx.strokeStyle = dir < 0 ? '#3f5728' : '#526e34';
+            ctx.lineWidth = 11; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(dir * w, y - 28); ctx.stroke();
+            ctx.strokeStyle = 'rgba(130, 160, 88, 0.35)'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(0, y - 2); ctx.lineTo(dir * w * 0.9, y - 28); ctx.stroke();
+          });
+        }
+      } else if (id === 'artemisia') {
+        ctx.strokeStyle = '#697565'; ctx.lineWidth = 4.5;
+        ctx.beginPath(); ctx.moveTo(0, 118); ctx.lineTo(0, -82); ctx.stroke();
+        for (let y = 70; y >= -64; y -= 28) {
+          [-1, 1].forEach(dir => {
+            ctx.fillStyle = dir < 0 ? '#84947e' : '#9bab94';
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.quadraticCurveTo(dir * 42, y - 8, dir * 56, y - 34);
+            ctx.quadraticCurveTo(dir * 32, y - 26, dir * 18, y - 12);
+            ctx.closePath(); ctx.fill();
+          });
+        }
+      } else if (id === 'lavender') {
+        [[-34, -76], [0, -96], [34, -68]].forEach(([x, y]) => {
+          ctx.strokeStyle = '#4e633f'; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.moveTo(0, 118); ctx.lineTo(x, y); ctx.stroke();
+          for (let i = 0; i < 9; i++) {
+            const bx = x + (i % 2 === 0 ? -6 : 6);
+            const by = y + i * 10;
+            ctx.fillStyle = i % 2 === 0 ? '#786ab0' : '#9385cc';
+            ctx.beginPath(); ctx.ellipse(bx, by, 6.5, 8.5, 0, 0, Math.PI * 2); ctx.fill();
+          }
+        });
+      } else if (id === 'lily-valley') {
+        // Broad leaf behind
+        ctx.fillStyle = '#4a6b32';
+        ctx.beginPath(); ctx.moveTo(-26, 114); ctx.quadraticCurveTo(-78, 10, -20, -74); ctx.quadraticCurveTo(-18, 22, -26, 114); ctx.fill();
+        // Arching stem
+        ctx.strokeStyle = '#53733a'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(-20, 114); ctx.quadraticCurveTo(-36, -10, 32, -84); ctx.stroke();
+        // Drooping glossy white bell flowers
+        [[-22, 18], [-10, -10], [2, -36], [18, -60], [34, -74]].forEach(([x, y]) => {
+          ctx.save(); ctx.translate(x, y);
+          ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 5;
+          const g = ctx.createRadialGradient(-3, -4, 1, 0, 0, 16);
+          g.addColorStop(0, '#ffffff'); g.addColorStop(0.7, '#f2ede0'); g.addColorStop(1, '#cfc8b6');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.moveTo(-11, 2); ctx.quadraticCurveTo(-10, -14, 0, -14); ctx.quadraticCurveTo(10, -14, 11, 2);
+          ctx.lineTo(14, 12); ctx.lineTo(7, 9); ctx.lineTo(0, 14); ctx.lineTo(-7, 9); ctx.lineTo(-14, 12);
+          ctx.closePath(); ctx.fill();
+          ctx.restore();
+        });
+      } else if (id === 'olive') {
+        ctx.strokeStyle = '#53593e'; ctx.lineWidth = 4.2;
+        ctx.beginPath(); ctx.moveTo(0, 118); ctx.quadraticCurveTo(8, 0, -6, -98); ctx.stroke();
+        [[-36, 56, -0.4], [36, 36, 0.4], [-34, -14, -0.5], [32, -38, 0.45], [-22, -68, -0.4]].forEach(([x, y, r]) => {
+          ctx.save(); ctx.translate(x, y); ctx.rotate(r);
+          ctx.fillStyle = '#6d7d52';
+          ctx.beginPath(); ctx.ellipse(0, 0, 34, 11, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        });
+        // Olive fruit
+        const og = ctx.createRadialGradient(-18, 12, 2, -14, 16, 16);
+        og.addColorStop(0, '#b8bf54'); og.addColorStop(1, '#585c1f');
+        ctx.fillStyle = og; ctx.beginPath(); ctx.ellipse(-14, 16, 12, 16, -0.2, 0, Math.PI * 2); ctx.fill();
+      } else if (id === 'babys-breath') {
+        const twigs = [[-46,-54],[-16,-78],[28,-66],[52,-32],[-26,-16],[16,-12],[-56,-14],[42,-78],[0,-42]];
+        ctx.strokeStyle = '#56693f'; ctx.lineWidth = 2.2;
+        twigs.forEach(([x, y]) => {
+          ctx.beginPath(); ctx.moveTo(0, 114); ctx.quadraticCurveTo(x * 0.4, 24, x, y); ctx.stroke();
+        });
+        twigs.forEach(([x, y]) => {
+          for (let i = 0; i < 4; i++) {
+            const bx = x + (rng() - 0.5) * 26;
+            const by = y + (rng() - 0.5) * 26;
+            ctx.fillStyle = i % 2 === 0 ? '#faf6ea' : '#ebe4d1';
+            ctx.beginPath(); ctx.arc(bx, by, 5 + rng() * 4, 0, Math.PI * 2); ctx.fill();
+          }
+        });
+      } else if (id === 'berry') {
+        ctx.strokeStyle = '#4f3a29'; ctx.lineWidth = 4;
+        [[-30,-20],[0,-50],[28,-16]].forEach(([x, y]) => {
+          ctx.beginPath(); ctx.moveTo(0, 114); ctx.lineTo(x, y); ctx.stroke();
+        });
+        // Glossy red hypericum berries with crisp white flash specular dots
+        [[-34,-24],[-18,-44],[2,-56],[22,-42],[36,-18],[-12,-14],[16,-16],[0,-28],[24,4]].forEach(([x, y]) => {
+          const g = ctx.createRadialGradient(x - 4, y - 4, 1, x, y, 14);
+          g.addColorStop(0, '#f26d5c'); g.addColorStop(0.45, '#b82a1e'); g.addColorStop(1, '#5e0f09');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(x, y, 12.5, 0, Math.PI * 2); ctx.fill();
+          // Crisp direct-flash specular highlight
+          ctx.fillStyle = 'rgba(255, 250, 242, 0.92)';
+          ctx.beginPath(); ctx.arc(x - 4, y - 4.5, 3, 0, Math.PI * 2); ctx.fill();
+        });
+      } else if (id === 'sage') {
+        ctx.strokeStyle = '#536351'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(0, 114); ctx.lineTo(0, -40); ctx.stroke();
+        [[-40, 20, -0.7], [40, 20, 0.7], [0, -34, 0]].forEach(([x, y, r]) => {
+          ctx.save(); ctx.translate(x, y); ctx.rotate(r);
+          ctx.fillStyle = '#758a74';
+          ctx.beginPath(); ctx.ellipse(0, 0, 24, 52, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        });
+      } else if (id === 'lambs-ear') {
+        [[-36, 10, -0.45], [36, 10, 0.45], [0, -24, 0]].forEach(([x, y, r]) => {
+          ctx.save(); ctx.translate(x, y); ctx.rotate(r);
+          const g = ctx.createRadialGradient(0, -10, 4, 0, 0, 56);
+          g.addColorStop(0, '#cdd4c7'); g.addColorStop(1, '#8f9989');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.ellipse(0, 0, 28, 60, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        });
+      }
+
+      ctx.restore();
+      const url = canvas.toDataURL('image/png');
+      TEXTURE_CACHE.set(id, url);
+      return url;
+    }
+
+    const BOTANICALS = [
+      // --- 12 FLOWERS ---
+      { id: 'peony', category: 'flowers', en: 'Peony', th: 'พีโอนี', baseSize: 156 },
+      { id: 'rose', category: 'flowers', en: 'Rose', th: 'กุหลาบ', baseSize: 118 },
+      { id: 'chrysanthemum', category: 'flowers', en: 'Chrysanthemum', th: 'เบญจมาศ', baseSize: 108 },
+      { id: 'tulip', category: 'flowers', en: 'Tulip', th: 'ทิวลิป', baseSize: 104 },
+      { id: 'carnation', category: 'flowers', en: 'Carnation', th: 'คาร์เนชัน', baseSize: 100 },
+      { id: 'gerbera', category: 'flowers', en: 'Gerbera', th: 'เยอบีร่า', baseSize: 108 },
+      { id: 'sunflower', category: 'flowers', en: 'Sunflower', th: 'ทานตะวัน', baseSize: 116 },
+      { id: 'hydrangea', category: 'flowers', en: 'Hydrangea', th: 'ไฮเดรนเยีย', baseSize: 128 },
+      { id: 'iris', category: 'flowers', en: 'Iris', th: 'ไอริส', baseSize: 138 },
+      { id: 'anemone', category: 'flowers', en: 'Anemone', th: 'อะนีโมน', baseSize: 102 },
+      { id: 'ranunculus', category: 'flowers', en: 'Ranunculus', th: 'รานังคิวลัส', baseSize: 98 },
+      { id: 'camellia', category: 'flowers', en: 'Camellia', th: 'คามิเลีย', baseSize: 104 },
+      // --- 12 FILLERS & FOLIAGE ---
+      { id: 'daisy', category: 'foliage', en: 'Daisy', th: 'เดซี่', baseSize: 102 },
+      { id: 'eucalyptus', category: 'foliage', en: 'Eucalyptus', th: 'ยูคาลิปตัส', baseSize: 132 },
+      { id: 'cedar', category: 'foliage', en: 'Cedar', th: 'ซีดาร์', baseSize: 114 },
+      { id: 'artemisia', category: 'foliage', en: 'Artemisia', th: 'อาร์เทมิเซีย', baseSize: 112 },
+      { id: 'mini-hydrangea', category: 'foliage', en: 'Hydrangea (Mini)', th: 'ไฮเดรนเยีย (จิ๋ว)', baseSize: 94 },
+      { id: 'lavender', category: 'foliage', en: 'Lavender', th: 'ลาเวนเดอร์', baseSize: 116 },
+      { id: 'lily-valley', category: 'foliage', en: 'Lily of the Valley', th: 'ลิลลี่แห่งหุบเขา', baseSize: 118 },
+      { id: 'olive', category: 'foliage', en: 'Olive', th: 'โอลีฟ', baseSize: 116 },
+      { id: 'babys-breath', category: 'foliage', en: "Baby's Breath", th: 'ยิปโซ', baseSize: 116 },
+      { id: 'berry', category: 'foliage', en: 'Berry', th: 'เบอร์รี่', baseSize: 102 },
+      { id: 'sage', category: 'foliage', en: 'Sage', th: 'เซจ', baseSize: 108 },
+      { id: 'lambs-ear', category: 'foliage', en: "Lamb's Ear", th: 'แลมบ์สเอียร์', baseSize: 108 }
+    ].map(b => ({
+      ...b,
+      get src() { return renderRealisticBotanical(this.id); },
+      get imgHtml() { return `<img src="${this.src}" alt="${this.en}" class="w-full h-full object-contain pointer-events-none select-none" draggable="false" />`; }
+    }));
+
+    const WRAPS = [
+      {
+        id: 'linen', en: 'Classic Linen', th: 'ลินินคลาสสิก',
+        outer: '#dfd2b8', inner: '#cbb997', fold: '#b5a280', accent: '#6d7fa3', defaultBow: 'navy'
+      },
+      {
+        id: 'pink', en: 'Romantic Pink', th: 'ชมพูโรแมนติก',
+        outer: '#e6b8b5', inner: '#cf9b97', fold: '#b57e7a', accent: '#f5e2e0', defaultBow: 'cream'
+      },
+      {
+        id: 'blue', en: 'Elegant Blue', th: 'ฟ้าหรูหรา',
+        outer: '#8d9cb8', inner: '#71819e', fold: '#586782', accent: '#d8e0ef', defaultBow: 'navy'
+      }
+    ];
+
+    const BOW_COLORS = [
+      { id: 'navy', en: 'Navy', th: 'กรมท่า', fill: '#2c3d5e', highlight: '#4b618a', shade: '#1a253b' },
+      { id: 'cream', en: 'Cream', th: 'ครีม', fill: '#ded0b4', highlight: '#f2e8d3', shade: '#b8a888' },
+      { id: 'rose', en: 'Dusty Rose', th: 'ชมพูตุ่น', fill: '#c48280', highlight: '#dea09e', shade: '#995e5c' },
+      { id: 'sage', en: 'Sage', th: 'เขียวเซจ', fill: '#637860', highlight: '#849c80', shade: '#455442' }
+    ];
+
+    const BOW_SIZES = [
+      { id: 'S', label: 'S', sub: '≤ 20 cm', scale: 0.78 },
+      { id: 'M', label: 'M', sub: '21–28 cm', scale: 1.0 },
+      { id: 'L', label: 'L', sub: '≥ 29 cm', scale: 1.24 }
+    ];
+
+    // =========================================================================
+    // 3. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      lang: 'en',
+      wrapId: 'linen',
+      bowColor: 'navy',
+      bowSize: 'M',
+      tagText: 'Flower Greetings',
+      cardTo: 'Dearest Friend',
+      cardFrom: 'With Love',
+      cardMessage: 'May 2027 bring quiet mornings, warm light, and blooming days.',
+      showDateStamp: true,
+      dateStampText: "'27 03 14",
+      flashIntensity: 65,
+      grainLevel: 55,
+      selectedItemUid: null,
+      items: []
+    };
+
+    let uidCounter = 1;
+
+    function getBotanical(id) {
+      return BOTANICALS.find(b => b.id === id);
+    }
+
+    function getStarterArrangement() {
+      return [
+        { id: 'eucalyptus', x: 74, y: 40, scale: 1.15, rot: 26, z: 2 },
+        { id: 'olive', x: 26, y: 44, scale: 1.05, rot: -32, z: 3 },
+        { id: 'babys-breath', x: 24, y: 36, scale: 1.15, rot: -18, z: 4 },
+        { id: 'iris', x: 46, y: 24, scale: 1.22, rot: -6, z: 5 },
+        { id: 'lily-valley', x: 58, y: 32, scale: 1.05, rot: 14, z: 6 },
+        { id: 'berry', x: 64, y: 44, scale: 0.96, rot: 18, z: 7 },
+        { id: 'daisy', x: 30, y: 54, scale: 1.1, rot: -12, z: 8 },
+        { id: 'rose', x: 62, y: 54, scale: 1.12, rot: 12, z: 9 },
+        { id: 'hydrangea', x: 50, y: 63, scale: 1.15, rot: 8, z: 10 },
+        { id: 'peony', x: 40, y: 47, scale: 1.28, rot: -8, z: 11 }
+      ].map(it => ({ ...it, uid: uidCounter++ }));
+    }
+
+    // =========================================================================
+    // 4. WRAPPING PAPER & BOW SVG GENERATORS
+    // =========================================================================
+    function generateWrapBackSVG(wrapId) {
+      const w = WRAPS.find(x => x.id === wrapId) || WRAPS[0];
+      return `<svg viewBox="0 0 420 400" class="w-[92%] max-w-[440px] h-auto drop-shadow-[0_14px_26px_rgba(0,0,0,0.75)]" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="wbGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${w.outer}"/>
+            <stop offset="100%" stop-color="${w.inner}"/>
+          </linearGradient>
+        </defs>
+        <g transform="rotate(-3 210 380)">
+          <!-- Left wing -->
+          <path d="M210 390 L22 140 L155 112 L210 220 Z" fill="${w.outer}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>
+          <!-- Right wing -->
+          <path d="M210 390 L398 138 L266 112 L210 220 Z" fill="url(#wbGrad)" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>
+          <!-- Inner backing -->
+          <path d="M128 118 L292 118 L236 378 L184 378 Z" fill="${w.inner}"/>
+          <!-- Toile floral hints -->
+          <g opacity="0.22" fill="${w.accent}">
+            <circle cx="88" cy="185" r="14"/><circle cx="102" cy="198" r="8"/>
+            <circle cx="332" cy="180" r="15"/><circle cx="316" cy="194" r="9"/>
+          </g>
+        </g>
+      </svg>`;
+    }
+
+    function generateWrapFrontSVG(wrapId, bowColorId, bowSizeId, tagText) {
+      const w = WRAPS.find(x => x.id === wrapId) || WRAPS[0];
+      const bc = BOW_COLORS.find(x => x.id === bowColorId) || BOW_COLORS[0];
+      const bs = BOW_SIZES.find(x => x.id === bowSizeId) || BOW_SIZES[1];
+      const safeTag = (tagText || 'Flower Greetings').replace(/[<>&]/g, '');
+
+      return `<svg viewBox="0 0 420 260" class="w-[92%] max-w-[440px] h-auto" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="wfLeft" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${w.outer}"/>
+            <stop offset="100%" stop-color="${w.fold}"/>
+          </linearGradient>
+          <linearGradient id="wfRight" x1="1" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${w.outer}"/>
+            <stop offset="100%" stop-color="${w.inner}"/>
+          </linearGradient>
+        </defs>
+        <g transform="rotate(-3 210 245)">
+          <!-- Left front flap -->
+          <path d="M52 52 L212 142 L182 260 L120 260 Z" fill="url(#wfLeft)" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>
+          <!-- Right front flap -->
+          <path d="M368 48 L206 142 L238 260 L300 260 Z" fill="url(#wfRight)" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>
+          <!-- Toile accent lines -->
+          <g opacity="0.28" stroke="${w.accent}" stroke-width="1.5" fill="none">
+            <path d="M98 118 Q116 102 134 122 M104 136 Q126 128 136 146"/>
+            <path d="M322 110 Q302 98 286 118 M316 130 Q296 126 286 144"/>
+          </g>
+          <!-- Center ribbon band -->
+          <rect x="176" y="136" width="68" height="22" rx="4" fill="${bc.shade}"/>
+
+          <!-- Hang Tag -->
+          <g transform="translate(232,148) rotate(14)">
+            <line x1="0" y1="-16" x2="0" y2="8" stroke="#cfc2a9" stroke-width="2"/>
+            <path d="M-24 14 L-12 2 L12 2 L24 14 L24 72 Q24 76 20 76 L-20 76 Q-24 76 -24 72 Z" fill="#e6d3b3" stroke="#b89f78" stroke-width="1"/>
+            <circle cx="0" cy="11" r="3" fill="#202621"/>
+            <text x="0" y="42" text-anchor="middle" font-family="Caveat, cursive" font-size="13" fill="#2e261c">${safeTag.slice(0, 11)}</text>
+            ${safeTag.length > 11 ? `<text x="0" y="56" text-anchor="middle" font-family="Caveat, cursive" font-size="12" fill="#2e261c">${safeTag.slice(11, 22)}</text>` : ''}
+          </g>
+
+          <!-- Bow (scaled S / M / L) -->
+          <g transform="translate(210,146) scale(${bs.scale})">
+            <!-- Tails -->
+            <path d="M-6 4 L-38 66 L-18 56 L-10 68 L6 6 Z" fill="${bc.shade}"/>
+            <path d="M6 4 L40 64 L20 54 L10 68 L-6 6 Z" fill="${bc.fill}"/>
+            <!-- Left Loop -->
+            <path d="M-4 0 C-26 -30, -68 -20, -62 8 C-56 26, -24 18, -4 6 Z" fill="${bc.fill}" stroke="${bc.shade}" stroke-width="1"/>
+            <path d="M-12 -2 C-30 -16, -48 -10, -44 4" stroke="${bc.highlight}" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.6"/>
+            <!-- Right Loop -->
+            <path d="M4 0 C26 -30, 68 -20, 62 8 C56 26, 24 18, 4 6 Z" fill="${bc.fill}" stroke="${bc.shade}" stroke-width="1"/>
+            <path d="M12 -2 C30 -16, 48 -10, 44 4" stroke="${bc.highlight}" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.6"/>
+            <!-- Knot -->
+            <rect x="-11" y="-10" width="22" height="20" rx="6" fill="${bc.shade}"/>
+            <ellipse cx="-2" cy="-3" rx="6" ry="3" fill="${bc.highlight}" opacity="0.4"/>
+          </g>
+        </g>
+      </svg>`;
+    }
+
+    // =========================================================================
+    // 5. RENDER UI FUNCTIONS
+    // =========================================================================
+    const I18N = {
+      en: {
+        subtitle: 'Bouquet Builder',
+        clearBtn: 'Clear',
+        stems: 'stems',
+        dropHint: 'Drag or click flowers to add',
+        tabFlowers: 'Flowers',
+        tabFoliage: 'Foliage',
+        tabWrapping: 'Wrapping',
+        tabBow: 'Bow',
+        tabCard: 'Card',
+        flowersHeading: 'Flowers (ดอกไม้)',
+        foliageHeading: 'Fillers & Foliage (ใบและไม้ประกอบ)',
+        wrappingHeading: 'Wrapping Paper (กระดาษห่อ)',
+        bowHeading: 'Ribbon & Bow (โบและริบบิ้น)',
+        cardHeading: 'Greeting Card & Film (การ์ดอวยพรและฟิล์ม)',
+        clickOrDrag: 'Click or drag',
+        bowColorLabel: 'Ribbon Color',
+        bowSizeLabel: 'Bow Size',
+        toLabel: 'To (ถึง)',
+        fromLabel: 'From (จาก)',
+        tagLabel: 'Hang Tag Text (ข้อความบนป้าย)',
+        messageLabel: 'Greeting Message (ข้อความอวยพร)',
+        dateStampLabel: '35mm Date Stamp',
+        flashLabel: 'Direct Flash Intensity',
+        grainLabel: '35mm Film Grain',
+        bouquetStyleLabel: 'Bouquet Style (แบบช่อ)',
+        formulaLabel: 'Bouquet Builder Formula',
+        randomizeBtn: 'Randomize',
+        bowSizeFooterLabel: 'Bow Size (ขนาดโบ)',
+        buildBtn: 'Build Bouquet',
+        downloadBtn: 'Download Card',
+        helpTitle: 'How to Build Your Bouquet',
+        help1: 'Click or drag any flower or foliage sprig from the right panel onto the bouquet stage.',
+        help2: 'Drag placed stems to arrange them candidly. Hover or tap a flower for Rotate, Scale, Layer, and Delete controls.',
+        help3: 'Use your mouse wheel over a placed flower to gently rotate its angle.',
+        help4: 'Customize the wrapping paper, bow color/size, hang tag, greeting message, and 35mm date stamp.',
+        help5: 'Click Download Card to save a high-resolution PNG snapshot with direct-flash shadows and organic film grain.',
+        previewTitle: '35mm Snapshot Preview',
+        keepEditingBtn: 'Keep Editing',
+        downloadPngBtn: 'Download PNG',
+        toastRandomized: 'New bouquet arranged!',
+        toastDownloaded: 'Card saved as PNG!',
+        toastCleared: 'Stage cleared.'
+      },
+      th: {
+        subtitle: 'จัดช่อดอกไม้',
+        clearBtn: 'ล้าง',
+        stems: 'ก้าน',
+        dropHint: 'ลากหรือคลิกดอกไม้เพื่อเพิ่ม',
+        tabFlowers: 'ดอกไม้',
+        tabFoliage: 'ใบและไม้ประกอบ',
+        tabWrapping: 'กระดาษห่อ',
+        tabBow: 'โบ',
+        tabCard: 'การ์ด',
+        flowersHeading: 'ดอกไม้ (Flowers)',
+        foliageHeading: 'ใบและไม้ประกอบ (Fillers & Foliage)',
+        wrappingHeading: 'กระดาษห่อ (Wrapping Paper)',
+        bowHeading: 'โบและริบบิ้น (Ribbon & Bow)',
+        cardHeading: 'การ์ดอวยพรและฟิล์ม (Card & Film)',
+        clickOrDrag: 'คลิกหรือลาก',
+        bowColorLabel: 'สีริบบิ้น',
+        bowSizeLabel: 'ขนาดโบ',
+        toLabel: 'ถึง (To)',
+        fromLabel: 'จาก (From)',
+        tagLabel: 'ข้อความบนป้าย',
+        messageLabel: 'ข้อความอวยพร',
+        dateStampLabel: 'ประทับวันที่ฟิล์ม 35mm',
+        flashLabel: 'ความสว่างแฟลช',
+        grainLabel: 'เกรนฟิล์ม 35mm',
+        bouquetStyleLabel: 'แบบช่อ (Bouquet Style)',
+        formulaLabel: 'สูตรการจัดช่อ',
+        randomizeBtn: 'สุ่มจัดช่อ',
+        bowSizeFooterLabel: 'ขนาดโบ (Bow Size)',
+        buildBtn: 'จัดช่อกันเลย',
+        downloadBtn: 'บันทึกการ์ด',
+        helpTitle: 'วิธีจัดช่อดอกไม้',
+        help1: 'คลิกหรือลากดอกไม้และใบไม้จากแผงด้านขวามาวางบนช่อดอกไม้',
+        help2: 'ลากดอกไม้เพื่อจัดตำแหน่ง ชี้หรือแตะที่ดอกไม้เพื่อหมุน ย่อขยาย หรือลบ',
+        help3: 'ใช้ลูกกลิ้งเมาส์เหนือดอกไม้เพื่อหมุนองศาได้อย่างอิสระ',
+        help4: 'ปรับแต่งกระดาษห่อ สี/ขนาดโบ ป้ายข้อความ คำอวยพร และวันที่บนฟิล์ม',
+        help5: 'กดบันทึกการ์ดเพื่อดาวน์โหลดไฟล์ PNG ความละเอียดสูงพร้อมแสงแฟลชและเกรนฟิล์ม',
+        previewTitle: 'ตัวอย่างภาพถ่ายฟิล์ม 35mm',
+        keepEditingBtn: 'แก้ไขต่อ',
+        downloadPngBtn: 'ดาวน์โหลด PNG',
+        toastRandomized: 'สุ่มจัดช่อดอกไม้ใหม่แล้ว!',
+        toastDownloaded: 'บันทึกการ์ดเป็น PNG เรียบร้อย!',
+        toastCleared: 'ล้างหน้าจอแล้ว'
+      }
+    };
+
+    function applyLanguage() {
+      const dict = I18N[state.lang];
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+
+      const thBtn = document.getElementById('langTH');
+      const enBtn = document.getElementById('langEN');
+      if (state.lang === 'th') {
+        thBtn.className = 'px-3 py-1 rounded-full transition-colors bg-[#f0e3c8] text-[#141a15] font-semibold';
+        enBtn.className = 'px-3 py-1 rounded-full transition-colors text-[#efe6d5]/80 hover:text-white';
+      } else {
+        enBtn.className = 'px-3 py-1 rounded-full transition-colors bg-[#f0e3c8] text-[#141a15] font-semibold';
+        thBtn.className = 'px-3 py-1 rounded-full transition-colors text-[#efe6d5]/80 hover:text-white';
+      }
+
+      renderBotanicalGrids();
+      renderWrappingOptions();
+      renderBowOptions();
+      renderFooterSelectors();
+    }
+
+    function renderBotanicalGrids() {
+      const fGrid = document.getElementById('flowersGrid');
+      const gGrid = document.getElementById('foliageGrid');
+      fGrid.innerHTML = '';
+      gGrid.innerHTML = '';
+
+      BOTANICALS.forEach(item => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.draggable = true;
+        card.className = 'botanical-card rounded-xl border border-[#efe6d5]/15 bg-[#0e130f]/60 p-2 flex flex-col items-center gap-1 cursor-grab active:cursor-grabbing';
+        card.innerHTML = `
+          <div class="w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center pointer-events-none">${item.imgHtml}</div>
+          <div class="text-[10px] sm:text-[11px] leading-tight text-center text-[#f5efe0] pointer-events-none">${state.lang === 'th' ? item.th : item.en}</div>
+          <div class="text-[9px] text-[#efe6d5]/55 font-serif-italic leading-none pointer-events-none">${state.lang === 'th' ? item.en : item.th}</div>
+        `;
+
+        card.addEventListener('click', () => addItemToBouquet(item.id));
+        card.addEventListener('dragstart', e => {
+          e.dataTransfer.setData('text/plain', item.id);
+        });
+
+        if (item.category === 'flowers') fGrid.appendChild(card);
+        else gGrid.appendChild(card);
+      });
+    }
+
+    function renderWrappingOptions() {
+      const box = document.getElementById('wrappingOptions');
+      box.innerHTML = '';
+      WRAPS.forEach(w => {
+        const active = state.wrapId === w.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `rounded-xl p-3 border flex flex-col items-center gap-2 transition-all ${active ? 'panel-card-active' : 'border-[#efe6d5]/20 bg-[#0e130f]/55 hover:border-[#efe6d5]/50'}`;
+        btn.innerHTML = `
+          <div class="w-20 h-20 flex items-end justify-center">${generateWrapBackSVG(w.id)}</div>
+          <div class="text-xs font-medium text-[#f5efe0]">${state.lang === 'th' ? w.th : w.en}</div>
+        `;
+        btn.onclick = () => {
+          state.wrapId = w.id;
+          state.bowColor = w.defaultBow;
+          renderStageWraps();
+          renderWrappingOptions();
+          renderBowOptions();
+          renderFooterSelectors();
+        };
+        box.appendChild(btn);
+      });
+    }
+
+    function renderBowOptions() {
+      const cBox = document.getElementById('bowColorOptions');
+      cBox.innerHTML = '';
+      BOW_COLORS.forEach(c => {
+        const active = state.bowColor === c.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `rounded-xl py-2.5 px-2 border flex items-center justify-center gap-2 text-xs transition-all ${active ? 'panel-card-active' : 'border-[#efe6d5]/20 bg-[#0e130f]/55 hover:border-[#efe6d5]/45'}`;
+        btn.innerHTML = `<span class="w-4 h-4 rounded-full border border-white/25" style="background:${c.fill}"></span><span>${state.lang === 'th' ? c.th : c.en}</span>`;
+        btn.onclick = () => {
+          state.bowColor = c.id;
+          renderStageWraps();
+          renderBowOptions();
+        };
+        cBox.appendChild(btn);
+      });
+
+      const sBox = document.getElementById('bowSizeTabOptions');
+      sBox.innerHTML = '';
+      BOW_SIZES.forEach(s => {
+        const active = state.bowSize === s.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `rounded-xl py-2 px-2 border flex flex-col items-center gap-0.5 transition-all ${active ? 'panel-card-active' : 'border-[#efe6d5]/20 bg-[#0e130f]/55 hover:border-[#efe6d5]/45'}`;
+        btn.innerHTML = `<span class="font-serif-italic text-lg leading-none">${s.label}</span><span class="text-[10px] text-[#efe6d5]/65">${s.sub}</span>`;
+        btn.onclick = () => {
+          state.bowSize = s.id;
+          renderStageWraps();
+          renderBowOptions();
+          renderFooterSelectors();
+        };
+        sBox.appendChild(btn);
+      });
+    }
+
+    function renderFooterSelectors() {
+      // Bouquet Style thumbs
+      const sThumbs = document.getElementById('styleThumbs');
+      sThumbs.innerHTML = '';
+      WRAPS.forEach(w => {
+        const active = state.wrapId === w.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `rounded-xl border p-1.5 flex flex-col items-center justify-between gap-1 transition-all ${active ? 'panel-card-active' : 'border-[#efe6d5]/15 bg-[#0e130f]/50 hover:border-[#efe6d5]/45'}`;
+        btn.innerHTML = `
+          <div class="w-10 h-10 flex items-center justify-center rounded-lg" style="background: radial-gradient(circle, ${w.outer} 0%, ${w.inner} 100%)"></div>
+          <span class="text-[9px] sm:text-[10px] text-[#f5efe0] truncate max-w-full">${state.lang === 'th' ? w.th : w.en.split(' ')[1] || w.en}</span>
+        `;
+        btn.onclick = () => {
+          state.wrapId = w.id;
+          state.bowColor = w.defaultBow;
+          renderStageWraps();
+          renderWrappingOptions();
+          renderBowOptions();
+          renderFooterSelectors();
+        };
+        sThumbs.appendChild(btn);
+      });
+
+      // Bow size footer
+      const bFooter = document.getElementById('bowSizeFooter');
+      bFooter.innerHTML = '';
+      BOW_SIZES.forEach(s => {
+        const active = state.bowSize === s.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `rounded-xl border py-2 px-1 flex flex-col items-center justify-center gap-0.5 transition-all ${active ? 'panel-card-active' : 'border-[#efe6d5]/15 bg-[#0e130f]/50 hover:border-[#efe6d5]/45'}`;
+        btn.innerHTML = `<span class="font-serif-italic text-lg text-[#f5efe0] leading-none">${s.label}</span><span class="text-[9px] text-[#efe6d5]/65">${s.sub}</span>`;
+        btn.onclick = () => {
+          state.bowSize = s.id;
+          renderStageWraps();
+          renderBowOptions();
+          renderFooterSelectors();
+        };
+        bFooter.appendChild(btn);
+      });
+
+      // Formula Strip
+      const fStrip = document.getElementById('formulaStrip');
+      const rose = getBotanical('rose');
+      const hydra = getBotanical('hydrangea');
+      const daisy = getBotanical('daisy');
+      fStrip.innerHTML = `
+        <div class="flex flex-col items-center"><div class="w-9 h-9">${rose.imgHtml}</div><span>${state.lang==='th'?rose.th:rose.en}</span></div>
+        <span class="text-[#efe6d5]/50 text-sm">+</span>
+        <div class="flex flex-col items-center"><div class="w-9 h-9">${hydra.imgHtml}</div><span>${state.lang==='th'?hydra.th:hydra.en}</span></div>
+        <span class="text-[#efe6d5]/50 text-sm">+</span>
+        <div class="flex flex-col items-center"><div class="w-9 h-9">${daisy.imgHtml}</div><span>${state.lang==='th'?daisy.th:daisy.en}</span></div>
+        <span class="text-[#efe6d5]/50 text-sm">=</span>
+        <div class="px-2 py-1 rounded-lg border border-[#f0cf70]/40 bg-[#f0cf70]/10 text-[#f5e2a6] font-serif-italic">Bouquet</div>
+      `;
+    }
+
+    function renderStageWraps() {
+      document.getElementById('wrapLayerBack').innerHTML = generateWrapBackSVG(state.wrapId);
+      document.getElementById('wrapLayerFront').innerHTML = generateWrapFrontSVG(state.wrapId, state.bowColor, state.bowSize, state.tagText);
+      const stamp = document.getElementById('stageDateStamp');
+      stamp.style.display = state.showDateStamp ? 'block' : 'none';
+      stamp.textContent = state.dateStampText;
+    }
+
+    function renderPlacedItems() {
+      const layer = document.getElementById('flowersLayer');
+      layer.innerHTML = '';
+
+      const sorted = [...state.items].sort((a, b) => a.z - b.z);
+      sorted.forEach(item => {
+        const bot = getBotanical(item.id);
+        if (!bot) return;
+
+        const el = document.createElement('div');
+        el.className = 'placed-item' + (state.selectedItemUid === item.uid ? ' selected' : '');
+        const pxSize = bot.baseSize * item.scale;
+        el.style.width = pxSize + 'px';
+        el.style.height = pxSize + 'px';
+        el.style.left = item.x + '%';
+        el.style.top = item.y + '%';
+        el.style.zIndex = item.z;
+        el.style.transform = `translate(-50%, -50%) rotate(${item.rot}deg)`;
+
+        el.innerHTML = `
+          ${bot.imgHtml}
+          <div class="item-controls">
+            <button type="button" data-act="rotL" title="Rotate Left" class="w-6 h-6 rounded-full hover:bg-white/15 text-[11px] flex items-center justify-center">↺</button>
+            <button type="button" data-act="rotR" title="Rotate Right" class="w-6 h-6 rounded-full hover:bg-white/15 text-[11px] flex items-center justify-center">↻</button>
+            <button type="button" data-act="down" title="Smaller" class="w-6 h-6 rounded-full hover:bg-white/15 text-[11px] flex items-center justify-center">−</button>
+            <button type="button" data-act="up" title="Larger" class="w-6 h-6 rounded-full hover:bg-white/15 text-[11px] flex items-center justify-center">+</button>
+            <button type="button" data-act="front" title="Bring Forward" class="w-6 h-6 rounded-full hover:bg-white/15 text-[11px] flex items-center justify-center">▲</button>
+            <button type="button" data-act="del" title="Remove" class="w-6 h-6 rounded-full hover:bg-red-500/30 text-[#f2a29d] text-[11px] flex items-center justify-center">✕</button>
+          </div>
+        `;
+
+        // Control button clicks
+        el.querySelectorAll('button[data-act]').forEach(btn => {
+          btn.addEventListener('pointerdown', e => e.stopPropagation());
+          btn.addEventListener('click', e => {
+            e.stopPropagation();
+            const act = btn.getAttribute('data-act');
+            if (act === 'rotL') item.rot -= 12;
+            if (act === 'rotR') item.rot += 12;
+            if (act === 'down') item.scale = Math.max(0.55, +(item.scale - 0.12).toFixed(2));
+            if (act === 'up') item.scale = Math.min(1.9, +(item.scale + 0.12).toFixed(2));
+            if (act === 'front') item.z = Math.max(...state.items.map(i => i.z), 1) + 1;
+            if (act === 'del') {
+              state.items = state.items.filter(i => i.uid !== item.uid);
+              state.selectedItemUid = null;
+            }
+            renderPlacedItems();
+          });
+        });
+
+        // Mouse wheel rotate
+        el.addEventListener('wheel', e => {
+          e.preventDefault();
+          item.rot += e.deltaY > 0 ? 6 : -6;
+          el.style.transform = `translate(-50%, -50%) rotate(${item.rot}deg)`;
+        }, { passive: false });
+
+        // Smooth Pointer Dragging (Desktop + Touch)
+        el.addEventListener('pointerdown', e => {
+          if (e.target.closest('button')) return;
+          e.preventDefault();
+          state.selectedItemUid = item.uid;
+          renderPlacedItems();
+
+          const stageRect = document.getElementById('bouquetStage').getBoundingClientRect();
+          const onMove = ev => {
+            const nx = ((ev.clientX - stageRect.left) / stageRect.width) * 100;
+            const ny = ((ev.clientY - stageRect.top) / stageRect.height) * 100;
+            item.x = Math.max(8, Math.min(92, nx));
+            item.y = Math.max(8, Math.min(82, ny));
+            const liveEl = document.querySelector(`.placed-item.selected`);
+            if (liveEl) {
+              liveEl.style.left = item.x + '%';
+              liveEl.style.top = item.y + '%';
+            }
+          };
+          const onUp = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+          };
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+        });
+
+        layer.appendChild(el);
+      });
+
+      const badge = document.getElementById('itemCountBadge');
+      badge.innerHTML = `${state.items.length} <span data-i18n="stems">${I18N[state.lang].stems}</span>`;
+    }
+
+    function addItemToBouquet(id, x = null, y = null) {
+      const bot = getBotanical(id);
+      if (!bot) return;
+      const maxZ = state.items.length ? Math.max(...state.items.map(i => i.z)) : 1;
+      const item = {
+        uid: uidCounter++,
+        id,
+        x: x !== null ? x : 34 + Math.random() * 32,
+        y: y !== null ? y : 28 + Math.random() * 30,
+        scale: 0.95 + Math.random() * 0.2,
+        rot: Math.round((Math.random() - 0.5) * 32),
+        z: maxZ + 1
+      };
+      state.items.push(item);
+      state.selectedItemUid = item.uid;
+      renderPlacedItems();
+    }
+
+    function randomizeBouquet() {
+      const flowers = BOTANICALS.filter(b => b.category === 'flowers');
+      const foliage = BOTANICALS.filter(b => b.category === 'foliage');
+      const pick = arr => arr[Math.floor(Math.random() * arr.length)].id;
+
+      state.items = [
+        { id: pick(foliage), x: 25, y: 40, scale: 1.12, rot: -26, z: 2 },
+        { id: pick(foliage), x: 74, y: 38, scale: 1.12, rot: 28, z: 3 },
+        { id: pick(foliage), x: 54, y: 24, scale: 1.05, rot: 8, z: 4 },
+        { id: pick(foliage), x: 34, y: 58, scale: 1.0, rot: -16, z: 5 },
+        { id: pick(flowers), x: 42, y: 28, scale: 1.15, rot: -10, z: 6 },
+        { id: pick(flowers), x: 64, y: 46, scale: 1.12, rot: 14, z: 7 },
+        { id: pick(flowers), x: 32, y: 46, scale: 1.08, rot: -14, z: 8 },
+        { id: pick(flowers), x: 52, y: 60, scale: 1.15, rot: 6, z: 9 },
+        { id: pick(flowers), x: 48, y: 44, scale: 1.25, rot: -4, z: 10 }
+      ].map(it => ({ ...it, uid: uidCounter++ }));
+      state.selectedItemUid = null;
+      renderPlacedItems();
+      showToast(I18N[state.lang].toastRandomized);
+    }
+
+    // =========================================================================
+    // 6. HIGH-RES HTML5 CANVAS SNAPSHOT EXPORT (1080 x 1350)
+    // =========================================================================
+    function svgToImage(svgString) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          resolve(img);
+        };
+        img.onerror = e => {
+          URL.revokeObjectURL(url);
+          reject(e);
+        };
+        img.src = url;
+      });
+    }
+
+    async function renderCardToCanvas(canvas) {
+      const W = 1080;
+      const H = 1350;
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      // 1. Deeply underexposed near-black greenish background
+      ctx.fillStyle = '#0c100d';
+      ctx.fillRect(0, 0, W, H);
+
+      // 2. Harsh radial direct on-camera flash falloff
+      const flashAlpha = Math.max(0.12, Math.min(0.45, (state.flashIntensity / 100) * 0.42));
+      const grad = ctx.createRadialGradient(W * 0.48, H * 0.54, 40, W * 0.48, H * 0.54, W * 0.72);
+      grad.addColorStop(0, `rgba(255, 244, 214, ${flashAlpha})`);
+      grad.addColorStop(0.48, 'rgba(30, 38, 30, 0.45)');
+      grad.addColorStop(1, 'rgba(8, 11, 9, 0.96)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // 3. Draw Wrapping Back
+      try {
+        const backImg = await svgToImage(generateWrapBackSVG(state.wrapId));
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.82)';
+        ctx.shadowBlur = 32;
+        ctx.shadowOffsetX = 12;
+        ctx.shadowOffsetY = 20;
+        ctx.drawImage(backImg, W * 0.08, H * 0.24, W * 0.84, W * 0.8);
+        ctx.restore();
+      } catch (_) {}
+
+      // 4. Draw Placed Flowers with hard cast flash shadows
+      const sorted = [...state.items].sort((a, b) => a.z - b.z);
+      for (const item of sorted) {
+        const bot = getBotanical(item.id);
+        if (!bot) continue;
+        try {
+          const img = new Image();
+          await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = bot.src; });
+          const cx = (item.x / 100) * W;
+          const cy = H * 0.14 + (item.y / 100) * (H * 0.76);
+          const sz = bot.baseSize * item.scale * 2.1;
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate((item.rot * Math.PI) / 180);
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.82)';
+          ctx.shadowBlur = 14;
+          ctx.shadowOffsetX = 12;
+          ctx.shadowOffsetY = 18;
+          ctx.drawImage(img, -sz / 2, -sz / 2, sz, sz);
+          ctx.restore();
+        } catch (_) {}
+      }
+
+      // 5. Draw Wrapping Front + Bow + Hang Tag
+      try {
+        const frontImg = await svgToImage(generateWrapFrontSVG(state.wrapId, state.bowColor, state.bowSize, state.tagText));
+        ctx.drawImage(frontImg, W * 0.08, H * 0.45, W * 0.84, W * 0.52);
+      } catch (_) {}
+
+      // 6. Top Handwritten Greeting Header
+      ctx.save();
+      ctx.fillStyle = '#f5efe0';
+      ctx.shadowColor = 'rgba(0,0,0,0.85)';
+      ctx.shadowBlur = 16;
+      ctx.font = '600 84px Caveat, cursive';
+      ctx.textAlign = 'center';
+      ctx.fillText('Flower Greetings 2027', W / 2, 118);
+
+      ctx.font = 'italic 30px "Cormorant Garamond", Georgia, serif';
+      ctx.fillStyle = 'rgba(239,230,213,0.85)';
+      ctx.fillText(`To ${state.cardTo || 'You'}  —  From ${state.cardFrom || 'Me'}`, W / 2, 162);
+      ctx.restore();
+
+      // 7. Bottom Greeting Message
+      if (state.cardMessage) {
+        ctx.save();
+        ctx.fillStyle = '#f5efe0';
+        ctx.shadowColor = 'rgba(0,0,0,0.9)';
+        ctx.shadowBlur = 12;
+        ctx.font = 'italic 32px "Cormorant Garamond", Georgia, serif';
+        ctx.textAlign = 'center';
+        const lines = wrapText(ctx, state.cardMessage, W - 160);
+        lines.forEach((ln, idx) => {
+          ctx.fillText(ln, W / 2, H - 115 + idx * 40);
+        });
+        ctx.restore();
+      }
+
+      // 8. Amber 35mm LCD Date Stamp
+      if (state.showDateStamp && state.dateStampText) {
+        ctx.save();
+        ctx.font = '48px VT323, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#ff8c38';
+        ctx.shadowColor = 'rgba(255, 115, 29, 0.85)';
+        ctx.shadowBlur = 10;
+        ctx.fillText(state.dateStampText, W - 52, H - 46);
+        ctx.restore();
+      }
+
+      // 9. Organic 35mm Film Grain pass
+      const gAmt = (state.grainLevel / 100) * 28;
+      if (gAmt > 1) {
+        const imgData = ctx.getImageData(0, 0, W, H);
+        const d = imgData.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const n = (Math.random() - 0.5) * gAmt;
+          d[i] = Math.max(0, Math.min(255, d[i] + n));
+          d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n));
+          d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n));
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
+    }
+
+    function wrapText(ctx, text, maxWidth) {
+      const words = text.split(' ');
+      const lines = [];
+      let line = '';
+      for (const word of words) {
+        const test = line ? line + ' ' + word : word;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          lines.push(line);
+          line = word;
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+      return lines.slice(0, 2);
+    }
+
+    async function downloadCardPNG() {
+      const canvas = document.createElement('canvas');
+      await renderCardToCanvas(canvas);
+      const link = document.createElement('a');
+      link.download = 'flower-greetings-2027.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast(I18N[state.lang].toastDownloaded);
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.opacity = '1';
+      setTimeout(() => { t.style.opacity = '0'; }, 2400);
+    }
+
+    // =========================================================================
+    // 7. EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      // Load starter arrangement so it feels alive immediately
+      state.items = getStarterArrangement();
+      applyLanguage();
+      renderStageWraps();
+      renderPlacedItems();
+
+      // Deselect item when clicking stage background
+      const stage = document.getElementById('bouquetStage');
+      stage.addEventListener('pointerdown', e => {
+        if (!e.target.closest('.placed-item')) {
+          state.selectedItemUid = null;
+          renderPlacedItems();
+        }
+      });
+
+      // Drag & Drop from right panel onto stage
+      stage.addEventListener('dragover', e => {
+        e.preventDefault();
+        stage.classList.add('drag-over');
+      });
+      stage.addEventListener('dragleave', () => stage.classList.remove('drag-over'));
+      stage.addEventListener('drop', e => {
+        e.preventDefault();
+        stage.classList.remove('drag-over');
+        const id = e.dataTransfer.getData('text/plain');
+        if (!id) return;
+        const rect = stage.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * 100;
+        const y = ((e.clientY - rect.top) / rect.height) * 100;
+        addItemToBouquet(id, Math.max(10, Math.min(90, x)), Math.max(10, Math.min(78, y)));
+      });
+
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-tab');
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('panel-card-active'));
+          btn.classList.add('panel-card-active');
+          document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
+          const activePane = document.getElementById('tab-' + target);
+          if (activePane) {
+            activePane.classList.remove('hidden');
+            activePane.classList.add('flex');
+          }
+        });
+      });
+
+      // Language Switch
+      document.getElementById('langTH').onclick = () => { state.lang = 'th'; applyLanguage(); };
+      document.getElementById('langEN').onclick = () => { state.lang = 'en'; applyLanguage(); };
+
+      // Fullscreen Toggle
+      document.getElementById('fullscreenBtn').onclick = () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.();
+        } else {
+          document.exitFullscreen?.();
+        }
+      };
+
+      // Help Modal
+      const helpModal = document.getElementById('helpModal');
+      document.getElementById('helpBtn').onclick = () => { helpModal.classList.remove('hidden'); helpModal.classList.add('flex'); };
+      document.getElementById('closeHelpBtn').onclick = () => { helpModal.classList.add('hidden'); helpModal.classList.remove('flex'); };
+      helpModal.addEventListener('click', e => { if (e.target === helpModal) { helpModal.classList.add('hidden'); helpModal.classList.remove('flex'); } });
+
+      // Clear & Randomize
+      document.getElementById('clearStageBtn').onclick = () => {
+        state.items = [];
+        state.selectedItemUid = null;
+        renderPlacedItems();
+        showToast(I18N[state.lang].toastCleared);
+      };
+      document.getElementById('randomizeBtn').onclick = randomizeBouquet;
+
+      // Build Bouquet (Preview Modal)
+      const previewModal = document.getElementById('previewModal');
+      document.getElementById('buildBtn').onclick = async () => {
+        if (state.items.length === 0) randomizeBouquet();
+        previewModal.classList.remove('hidden');
+        previewModal.classList.add('flex');
+        await renderCardToCanvas(document.getElementById('previewCanvas'));
+      };
+      const closePreview = () => { previewModal.classList.add('hidden'); previewModal.classList.remove('flex'); };
+      document.getElementById('closePreviewBtn').onclick = closePreview;
+      document.getElementById('modalCloseSecondary').onclick = closePreview;
+      document.getElementById('modalDownloadBtn').onclick = downloadCardPNG;
+      document.getElementById('downloadBtn').onclick = downloadCardPNG;
+
+      // Card inputs
+      document.getElementById('cardTo').addEventListener('input', e => { state.cardTo = e.target.value; });
+      document.getElementById('cardFrom').addEventListener('input', e => { state.cardFrom = e.target.value; });
+      document.getElementById('cardMessage').addEventListener('input', e => { state.cardMessage = e.target.value; });
+      document.getElementById('tagTextInput').addEventListener('input', e => {
+        state.tagText = e.target.value;
+        renderStageWraps();
+      });
+      document.getElementById('dateStampToggle').addEventListener('change', e => {
+        state.showDateStamp = e.target.checked;
+        renderStageWraps();
+      });
+      document.getElementById('dateStampText').addEventListener('input', e => {
+        state.dateStampText = e.target.value;
+        renderStageWraps();
+      });
+
+      // Sliders
+      document.getElementById('flashSlider').addEventListener('input', e => {
+        state.flashIntensity = +e.target.value;
+        document.getElementById('flashVal').textContent = state.flashIntensity + '%';
+        document.documentElement.style.setProperty('--flash-intensity', (state.flashIntensity / 100) * 0.52);
+      });
+      document.getElementById('grainSlider').addEventListener('input', e => {
+        state.grainLevel = +e.target.value;
+        document.getElementById('grainVal').textContent = state.grainLevel + '%';
+        document.documentElement.style.setProperty('--grain-opacity', (state.grainLevel / 100) * 0.28);
+      });
+    });
+  </script>
+</body>
+</html>
